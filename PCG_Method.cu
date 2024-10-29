@@ -246,20 +246,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     // assume x0 = 0, therefore r0 = b
     checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector"); // THIS IS THE PROBLEM LINE!!!!!!!!!!
 
-    //test_triangular_solve(a_vector, residualVector, vectorSize, cusparseHandle, matL, vecZ_asMat, vecRes_asMat, vecTempA_asMat); // solve M*z = r for z with forward backwards solve
-    triangular_solve2(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z = r for z with forward backwards solve
-    //solveSparseTriangularSystem(cusparseHandle, matL, vecTempA_asMat, vecRes_asMat);
-    double* temp = (double*)malloc(vectorSize * sizeof(double));
-    cudaMemcpy(temp, a_vector, (vectorSize) * sizeof(double), cudaMemcpyDeviceToHost);
-    printf("OUTSIDE TEST:\n");
-    for (int i = 0; i < 4; i++) {
-        printf("%lf\n", temp[i]);
-        /*if (isinf(temp[i])) {
-            printf("Found INF at index %d\n", i);
-        }*/
-    }
-    printf("\nMADE HERE3\n");
-    //exit(EXIT_SUCCESS);
+    triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z = r for z with forward backwards solve
 
     checkCudaError(cudaMemcpy(p_vector, z_vector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector");
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // intermediate variable, initialize to 0 for first call
@@ -275,15 +262,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
 
     while (1) {
-        cudaMemcpy(temp, p_vector, (vectorSize) * sizeof(double), cudaMemcpyDeviceToHost);
-        printf("FIRST: ");
-        for (int i = 0; i < 3; i++) {
-            printf("%lf, ", temp[i]);
-        }
-        printf("\n");
-        if (iteration > 5) {
-            exit(EXIT_SUCCESS);
-        }
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
         //step 1, A * p = matA_p_vector:
@@ -300,7 +278,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_denominator); // beta_denominator = r_k^T * r_k
 
         cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
-        cudaMemcpy(temp, matA_p_vector, (vectorSize) * sizeof(double), cudaMemcpyDeviceToHost);
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         checkCublasError(cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm), "Norm calculation failed"); // handle, vector size, input vector, stride, output value (norm)
@@ -312,7 +289,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             break; // break out of while loop
         }
 
-        triangular_solve2(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
+        triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
 
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
@@ -327,7 +304,9 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             printf("Max iterations of %d reached!", itermax);
             exit(EXIT_FAILURE);
         }
-        printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        if (iteration % 500 == 0) {
+            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        }
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");

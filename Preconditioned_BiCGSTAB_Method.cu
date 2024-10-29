@@ -106,7 +106,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
 
     while (1) {
         // this works but badly when using vecRes_asMat instead of vecP_asMat, even though vecRes_asMat is completely wrong!
-        triangular_solve(cusparseHandle, matL, vecY_asMat, vecP_asMat, vecTempA_asMat); // solve M*y = r for y with forward backwards solve, M = L*L^T
+        triangular_solve2(cusparseHandle, matL, vecY_asMat, vecP_asMat, vecTempA_asMat); // solve M*y = r for y with forward backwards solve, M = L*L^T
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecY, &cs_beta, vecV, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*p mat-vec multiplication failed"); // v = A * y
 
         cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, v_vector, 1, &alpha_denominator); // defines alpha denominator
@@ -128,7 +128,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
             break; // break out of while loop
         }
         
-        triangular_solve(cusparseHandle, matL, vecZ_asMat, vecS_asMat, vecTempA_asMat); // solve M*z = s for y with forward backwards solve, M = L*L^T
+        triangular_solve2(cusparseHandle, matL, vecZ_asMat, vecS_asMat, vecTempA_asMat); // solve M*z = s for y with forward backwards solve, M = L*L^T
 
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecZ, &cs_beta, vecT, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*z mat-vec multiplication failed"); // t = A*z
 

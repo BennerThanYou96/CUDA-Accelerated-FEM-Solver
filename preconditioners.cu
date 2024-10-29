@@ -19,12 +19,43 @@ void jacobi_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, P
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((matrixL_host->nonzeros + blockSize.x - 1) / blockSize.x);
     printf("Beginning diagonal matrix extraction\n");
-    diagonal_inverse_coo_kernel <<< gridSize, blockSize >>> (bulkdata->d_mat_row, bulkdata->d_mat_col, bulkdata->d_mat_value,
-        L_matrix->d_matC_value, matrixA->nonzeros, L_matrix->d_matC_row, L_matrix->d_matC_col);
-    cudaDeviceSynchronize();
+    diagonal_inverse_coo_kernel <<< gridSize, blockSize >>> (bulkdata->d_mat_row, bulkdata->d_mat_col, bulkdata->d_mat_value, L_matrix->d_matC_value, L_matrix->d_matC_row, L_matrix->d_matC_col, L_mat_nonzeros);
+    //cudaDeviceSynchronize();
     printf("Diagonal matrix extracted\n");
 
-    cusparseXcoo2csr(cusparseHandle, L_matrix->d_matC_row, matrixL_host->nonzeros, matrixL_host->dim, L_matrix->device_matC_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO); // convert COO matrix to CSR
+    //double* tempval = (double*)malloc(L_mat_nonzeros * sizeof(double));
+    //int* temprow = (int*)malloc(L_mat_nonzeros * sizeof(int));
+
+    //for (int i = 0; i < bulkdata->matrix->nonzeros; i++) {
+    //    if (bulkdata->matrix->row[i] == bulkdata->matrix->col[i]) {
+    //        int diag_idx = bulkdata->matrix->row[i];
+    //        temprow[diag_idx] = diag_idx;
+    //        tempval[diag_idx] = 1 / bulkdata->matrix->value[i];
+    //        //printf("%d %lf %lf\n", temprow[diag_idx], tempval[diag_idx], bulkdata->matrix->value[i]);
+    //    }
+    //}
+    //exit(EXIT_FAILURE);
+   /* checkCudaError(cudaMemcpy(L_matrix->d_matC_row, temprow, matrixL_host->dim * sizeof(int), cudaMemcpyHostToDevice), "F1");
+    checkCudaError(cudaMemcpy(L_matrix->d_matC_value, tempval, matrixL_host->dim * sizeof(double), cudaMemcpyHostToDevice), "F2");*/
+
+    checkCusparseError(cusparseXcoo2csr(cusparseHandle, L_matrix->d_matC_row, matrixL_host->nonzeros, matrixL_host->dim, L_matrix->device_matC_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
+
+    int* temp = (int*)malloc((L_matrix->matrix->dim + 1) * sizeof(int));
+    int* temp2 = (int*)malloc((L_matrix->matrix->nonzeros) * sizeof(int));
+    int* temp3 = (int*)malloc((L_matrix->matrix->nonzeros) * sizeof(int));
+    cudaMemcpy(temp, L_matrix->device_matC_csrRowOffsets, (L_matrix->matrix->dim + 1) * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(temp2, L_matrix->d_matC_row, (L_matrix->matrix->nonzeros) * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(temp3, L_matrix->d_matC_col, (L_matrix->matrix->nonzeros) * sizeof(int), cudaMemcpyDeviceToHost);
+
+    //printf("CSR TEST FOR GIT: %d\n", L_matrix->matrix->dim);
+    ////for (int i = L_mat_nonzeros; i > L_mat_nonzeros - 10; i--) {
+    //for (int i = 0; i < 1000; i++) {
+    //    printf("%d %d %d        NONZEROS: %d    DIM: %d\n", temp[i], temp2[i], temp3[i], matrixL_host->nonzeros, matrixL_host->dim);
+    //}
+    //printf("%d %d %d STUFF PRINT\n", temp[0], temp2[0], temp3[0]);
+    //printf("CSR TEST COMPLETE\n");
+    //exit(EXIT_SUCCESS);
+    
     checkCusparseError(cusparseCreateCsr(matL,
         L_matrix->matrix->dim,        // Number of rows
         L_matrix->matrix->dim,        // Number of columns

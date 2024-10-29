@@ -26,7 +26,7 @@ void test_define(FEAData *bulkdata) {
     bulkdata->vector = (VectorEntry*)malloc(sizeof(VectorEntry));
     VectorEntry* vector = bulkdata->vector;
 
-    int testsize = 640;
+    int testsize = 641;
     double sparcity = 0.7;
     int nonzeros = testsize + 2 * (int)(testsize * (1-sparcity));
     // Allocate memory for the matrix data
@@ -37,13 +37,6 @@ void test_define(FEAData *bulkdata) {
 
     int totind = 0;
     int totvals = 0;
-    /*for (int i = 0; i < testsize; i++) {
-        matrix->row[totind] = i;
-        matrix->col[totind] = i;
-        matrix->value[totind] = i + 1;
-        totind++;
-        totvals++;
-    }*/
 
     for (int i = 0; i < testsize; i++) {
         for (int j = 0; j < testsize; j++) {
@@ -134,7 +127,10 @@ int main() {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
+    start = clock();
     PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    end = clock();
+    printf("PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     /*printf("\fResult vector looks like:\n");
     for (int i = 0; i < bulkdata.matrix->dim; i++) {
         printf("%lf\n", bulkdata.host_result_vector[i]);
