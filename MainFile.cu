@@ -8,10 +8,6 @@
 #include "BiCGSTAB_Method.h"
 #include "Preconditioned_BiCGSTAB_Method.h"
 
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix/smallmat.mtx";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix/smallb.mtx";
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4/smallmat4.mtx";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4/smallb4.mtx";
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
@@ -103,8 +99,8 @@ int main() {
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
     
-    double sparcity = (1 - ((double)bulkdata.matrix->nonzeros/((unsigned long int)bulkdata.matrix->dim * (unsigned long int)bulkdata.matrix->dim))) * 100;
-    printf("\nMatrix sparsity %.2f%%\n", sparcity); // print sparcity. cuSparse library targets matrices with sparcity 70%-99%.
+    double sparsity = (1 - ((double)bulkdata.matrix->nonzeros/((unsigned long int)bulkdata.matrix->dim * (unsigned long int)bulkdata.matrix->dim))) * 100;
+    printf("\nMatrix sparsity %.2f%%\n", sparsity); // print sparsity. cuSparse library targets matrices with sparsity 70%-99%.
 
     cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO); // convert COO matrix to CSR
 
@@ -118,25 +114,28 @@ int main() {
     }
     exit(EXIT_FAILURE);*/
 
-    start = clock();
+    //start = clock();
     //CG_method(cusparseHandle, cublasHandle, &bulkdata);
-    end = clock();
-    printf("CG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    //end = clock();
+    //printf("CG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     // printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
-    start = clock();
-    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
-    end = clock();
-    printf("PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    //start = clock();
+    //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //end = clock();
+    //printf("PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     /*printf("\fResult vector looks like:\n");
     for (int i = 0; i < bulkdata.matrix->dim; i++) {
         printf("%lf\n", bulkdata.host_result_vector[i]);
     }*/
 
-    //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    start = clock();
+    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    end = clock();
+    printf("PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
