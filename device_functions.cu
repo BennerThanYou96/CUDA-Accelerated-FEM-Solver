@@ -1,6 +1,8 @@
 #include "device_functions.h"
 #include <math.h>
 
+__device__ int globalCounter = 0; // Declare globalCounter as a device variable
+
 void checkCudaError(cudaError_t err, const char* msg) {
     if (err != cudaSuccess) {
         fprintf(stderr, "Error: %s: %s\n", msg, cudaGetErrorString(err));
@@ -36,24 +38,26 @@ __global__ void diagonal_inverse_coo_kernel(int* in_row, int* in_col, double* in
 }
 
 // extracts STRICT lower diagonal matrix and diagonal times the sqrt of the diagonal, creating SSOR L-matrix
-__global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros, int* globalCounter) {
+__global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
-    if (idx < nonzeros) { // Ensure we don't go out of bounds
-        printf("%d\n", idx);
+    if (idx < nonzeros) { // Ensure we don't go out of bounds of MatrixA nonzeros (values) array
         if (in_row[idx] == in_col[idx]) {
-            int position = atomicAdd(globalCounter, 1); // Atomically increment the counter and get the next available index
+            int position = atomicAdd(&globalCounter, 1); // Atomically increment the counter and get the next available index
             out_row[position] = in_row[idx]; // Store at the next available index
             out_col[position] = in_col[idx]; // Store at the next available index
-            out_value[position] = sqrt(in_value[idx]); // Store the inverted diagonal value
-            printf("%d", idx);
+            out_value[position] = sqrt(in_value[idx]); // Store the SSOR diagonal value (see derivation of L_mat split)
+            //out_value[position] = in_value[idx];
+            printf("IN KERNEL DIAG %d %d %lf\n", in_row[idx], in_col[idx], out_value[position]);
         }
         else if (in_row[idx] > in_col[idx]) {
-            int position = atomicAdd(globalCounter, 1); // Atomically increment the counter and get the next available index
+            int position = atomicAdd(&globalCounter, 1); // Atomically increment the counter and get the next available index
             out_row[position] = in_row[idx]; // Store at the next available index
             out_col[position] = in_col[idx]; // Store at the next available index
             out_value[position] = in_value[idx]; // Store the lower triangular value
-            printf("%d", idx);
+            if (in_row[idx] == 0) {
+                printf("IN KERNEL MAIN %d %d %lf\n", in_row[idx], in_col[idx], in_value[idx]);
+            }
         }
     }
 }

@@ -46,7 +46,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     }
     cudaDeviceSynchronize();
 
-    printf("MADE HERE1 %d\n", vectorSize);
     checkCudaError(cudaMalloc(&residualVector, vectorSize * sizeof(double)), "Failed to allocate residualVector");
     checkCudaError(cudaMalloc(&p_vector, vectorSize * sizeof(double)), "Failed to allocate p_vector");
     checkCudaError(cudaMalloc(&matA_p_vector, vectorSize * sizeof(double)), "Failed to allocate matA_p_vector");
@@ -60,9 +59,9 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     // residualVector = r = b - A*x
     // assume x0 = 0, therefore r0 = b
     checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector"); // THIS IS THE PROBLEM LINE!!!!!!!!!!
-    printf("MADE HERE2");
+
     triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z = r for z with forward backwards solve
-    printf("MADE HERE3");
+
     checkCudaError(cudaMemcpy(p_vector, z_vector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector");
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // intermediate variable, initialize to 0 for first call
     checkCusparseError(cusparseCreateDnVec(&vecP, vectorSize, p_vector, CUDA_R_64F), "p_vector descriptor fail");
@@ -75,7 +74,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     double one = 1.0;
 
     cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
-    printf("MADE HERE4");
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
@@ -119,10 +117,13 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             printf("Max iterations of %d reached!", itermax);
             exit(EXIT_FAILURE);
         }
-        //if (iteration % 500 == 0) {
-            //printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
-        //}
+        /*if (iteration % 100 == 0) {
+            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        }*/
         printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        if (iteration > 5) {
+            exit(EXIT_SUCCESS);
+        }
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");

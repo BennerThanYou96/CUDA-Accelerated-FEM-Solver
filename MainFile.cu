@@ -10,8 +10,8 @@
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
 
@@ -22,7 +22,7 @@ void test_define(FEAData *bulkdata) {
     bulkdata->vector = (VectorEntry*)malloc(sizeof(VectorEntry));
     VectorEntry* vector = bulkdata->vector;
 
-    int testsize = 641;
+    int testsize = 5;
     double sparcity = 0.7;
     int nonzeros = testsize + 2 * (int)(testsize * (1-sparcity));
     // Allocate memory for the matrix data
@@ -87,13 +87,13 @@ int main() {
         exit(EXIT_FAILURE);
     }
 
-    start = clock();
-    bulkdata.vector = read_coo_vector_and_update_matrix(vectorFile, bulkdata.matrix); // fill vector with data and set matrix dim
-    read_coo_matrix(matrixFile, bulkdata.matrix); // fill matrix with remaining data
-    end = clock();
-    printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    //start = clock();
+    //bulkdata.vector = read_coo_vector_and_update_matrix(vectorFile, bulkdata.matrix); // fill vector with data and set matrix dim
+    //read_coo_matrix(matrixFile, bulkdata.matrix); // fill matrix with remaining data
+    //end = clock();
+    //printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
-    //test_define(&bulkdata);
+    test_define(&bulkdata);
     //print_mat_vec(bulkdata.matrix, bulkdata.vector); // print matrix and vector, for error check purposes only
 
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector

@@ -7,7 +7,7 @@
 
 // kernel functions
 __global__ void diagonal_inverse_coo_kernel(int* in_row, int* in_col, double* in_value, double* out_value, int* out_row, int* out_col, int nonzeros);
-__global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros, int* globalCounter);
+__global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros);
 __global__ void scaledVectorAdd(double* s, const double* r, const double* p, double alpha, int vectorSize);
 __global__ void compute_p(double* p, const double* r, const double* v, double beta, double omega, int vectorSize);
 
