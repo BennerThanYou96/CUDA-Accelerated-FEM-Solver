@@ -45,7 +45,7 @@ void printDeviceInfo(void) {
         int cores = calcCUDAcores(devProp); // call function to calculate number of CUDA cores based on architecture
         std::cout << "Device " << device << ": " << devProp.name << std::endl;
         std::cout << "CUDA Cores: " << cores << std::endl;
-        std::cout << "Streaming Multiprocessors (SM's): " << devProp.multiProcessorCount << std::endl;
+        std::cout << "Streaming Multiprocessors (SM's): " << devProp.multiProcessorCount << "\n" << std::endl;
     }
 }
 

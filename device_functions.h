@@ -27,6 +27,6 @@ void preconditioner_matrix_malloc(PreconMatrixData* preconMatrixC); // allocate 
 void initialize_cusparse_descriptors(FEAData* bulkdata, cusparseHandle_t handle, cusparseSpMatDescr_t* matA, cusparseDnVecDescr_t* vecX,
     cusparseDnVecDescr_t* vecY, double alpha, double beta, void** dBuffer, size_t* bufferSize);
 
-void test_triangular_solve(double* testvec, double* residualVector, int vectorSize, cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnMatDescr_t vecZ, cusparseDnMatDescr_t vecRes, cusparseDnMatDescr_t vecTemp_a);
+//void test_triangular_solve(double* testvec, double* residualVector, int vectorSize, cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnMatDescr_t vecZ, cusparseDnMatDescr_t vecRes, cusparseDnMatDescr_t vecTemp_a);
 
 #endif

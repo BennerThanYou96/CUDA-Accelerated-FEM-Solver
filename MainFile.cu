@@ -1,28 +1,31 @@
 ﻿#include <time.h>
 #include "common_includes.h"
 #include "host_functions.h"
-#include "device_functions.h"
 #include "read_functions.h"
 #include "CG_method.h"
 #include "PCG_Method.h"
 #include "BiCGSTAB_Method.h"
 #include "Preconditioned_BiCGSTAB_Method.h"
+#include "preconditioners.h" // used for COO sorting before CSR conversion
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/testset.txt";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/testvec.txt";
+
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
 
 
 void test_define(FEAData *bulkdata) {
-    printf("Entered");
     MatrixEntry* matrix = bulkdata->matrix;
     bulkdata->vector = (VectorEntry*)malloc(sizeof(VectorEntry));
     VectorEntry* vector = bulkdata->vector;
 
-    int testsize = 5;
+    int testsize = 20000;
     double sparcity = 0.7;
     int nonzeros = testsize + 2 * (int)(testsize * (1-sparcity));
     // Allocate memory for the matrix data
@@ -68,7 +71,7 @@ void test_define(FEAData *bulkdata) {
     /*for (int i = 0; i < matrix->nonzeros; i++) {
         printf("%lf %d %d\n", matrix->value[i], matrix->row[i], matrix->col[i]);
     }*/
-    printf("%d %d", totvals, nonzeros);
+    //printf("%d %d", totvals, nonzeros);
 }
 
 int main() {
@@ -87,32 +90,38 @@ int main() {
         exit(EXIT_FAILURE);
     }
 
-    //start = clock();
-    //bulkdata.vector = read_coo_vector_and_update_matrix(vectorFile, bulkdata.matrix); // fill vector with data and set matrix dim
-    //read_coo_matrix(matrixFile, bulkdata.matrix); // fill matrix with remaining data
-    //end = clock();
-    //printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    start = clock();
+    bulkdata.vector = read_coo_vector_and_update_matrix(vectorFile, bulkdata.matrix); // fill vector with data and set matrix dim
+    read_coo_matrix(matrixFile, bulkdata.matrix); // fill matrix with remaining data
+    end = clock();
+    printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
-    test_define(&bulkdata);
+    //test_define(&bulkdata);
     //print_mat_vec(bulkdata.matrix, bulkdata.vector); // print matrix and vector, for error check purposes only
 
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
     
     double sparsity = (1 - ((double)bulkdata.matrix->nonzeros/((unsigned long int)bulkdata.matrix->dim * (unsigned long int)bulkdata.matrix->dim))) * 100;
-    printf("\nMatrix sparsity %.2f%%\n", sparsity); // print sparsity. cuSparse library targets matrices with sparsity 70%-99%.
+    printf("\nMatrix sparsity %.2f%%\n", sparsity); // determine sparsity. cuSparse library targets matrices with sparsity 70%-99%.
 
-    cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO); // convert COO matrix to CSR
-
+    //Sort the COO matrix by row and column before converting to CSR
+    //sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
+    checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
     //_______________ Methods Begin _____________________
 
 
-    /*int* temp = (int*)malloc((bulkdata.matrix->dim+1) * sizeof(int));
-    cudaMemcpy(temp, bulkdata.device_csrRowOffsets, (bulkdata.matrix->dim+1)*sizeof(int), cudaMemcpyDeviceToHost);
-    for (int i = 0; i < bulkdata.matrix->dim + 1; i++) {
-        printf("%d\n", temp[i]);
-    }
-    exit(EXIT_FAILURE);*/
+    //double* temp = (double*)malloc((bulkdata.matrix->nonzeros) * sizeof(double));
+    ////int* temp2 = (int*)malloc((bulkdata.matrix->nonzeros) * sizeof(int));
+    //cudaMemcpy(temp, bulkdata.d_mat_value, (bulkdata.matrix->nonzeros)*sizeof(double), cudaMemcpyDeviceToHost);
+    //for (int i = 0; i < bulkdata.matrix->nonzeros ; i++) {
+    //    if (temp[i] == 0) {
+    //        printf("FAILURE FOUND");
+    //    }
+    //}
+    //printf("\n%d", bulkdata.matrix->nonzeros);
+    //printf("\n%lf\n", temp[bulkdata.matrix->nonzeros - 1]);
+    //exit(EXIT_FAILURE);
 
     //start = clock();
     //CG_method(cusparseHandle, cublasHandle, &bulkdata);

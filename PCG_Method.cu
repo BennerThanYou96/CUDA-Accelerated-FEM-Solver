@@ -62,6 +62,14 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
 
     triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z = r for z with forward backwards solve
 
+    double* temp = (double*)malloc(bulkdata->matrix->dim * sizeof(double));
+    cudaMemcpy(temp, a_vector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
+    printf("\nstation 1\n");
+    for (int i = 0; i < 1000; i++) {
+        printf("%lf\n", temp[i]);
+    }
+    exit(EXIT_SUCCESS);
+
     checkCudaError(cudaMemcpy(p_vector, z_vector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector");
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // intermediate variable, initialize to 0 for first call
     checkCusparseError(cusparseCreateDnVec(&vecP, vectorSize, p_vector, CUDA_R_64F), "p_vector descriptor fail");
@@ -75,7 +83,22 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
 
     cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     while (1) {
+
+        double* temp = (double*)malloc(bulkdata->matrix->dim * sizeof(double));
+        cudaMemcpy(temp, z_vector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
+        printf("\nstation 1\n");
+        for (int i = 0; i < 5; i++) {
+            printf("%lf\n", temp[i]);
+        }
+
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
+
+        cudaMemcpy(temp, residualVector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
+        printf("\nstation 2\n");
+        for (int i = 0; i < 5; i++) {
+            printf("%lf\n", temp[i]);
+        }
+
         // alpha_denominator  = p^T * A * p, done in two steps
         //step 1, A * p = matA_p_vector:
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "mat-vec multiplication failed");
@@ -85,12 +108,26 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         alpha = alpha_numerator / alpha_denominator;
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
 
+        printf("ALPHA: %lf %lf %lf\n\n", alpha, alpha_numerator, alpha_denominator);
+        cudaMemcpy(temp, residualVector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
+        printf("\nstation 3\n");
+        for (int i = 0; i < 5; i++) {
+            printf("%lf\n", temp[i]);
+        }
+
         cublasDaxpy(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
 
         // define beta_denominator before updating vector r_k to r_(k+1)
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_denominator); // beta_denominator = r_k^T * r_k
 
         cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
+
+        cudaMemcpy(temp, residualVector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
+        printf("\nstation 3\n");
+        for (int i = 0; i < 5; i++) {
+            printf("%lf\n", temp[i]);
+        }
+        exit(EXIT_SUCCESS);
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         checkCublasError(cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm), "Norm calculation failed"); // handle, vector size, input vector, stride, output value (norm)
