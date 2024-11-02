@@ -126,7 +126,10 @@ MatrixEntry* read_coo_matrix(const char* filename, MatrixEntry* matrix) {
         exit(EXIT_FAILURE);
     }
 
-    int k = 0;
+    int lower_mat_count = 0;
+    int upper_mat_count = 0;
+    int diag_mat_count = 0;
+
     size_t bytes_read;
     while ((bytes_read = fread(buffer, 1, BUFFER_SIZE, file)) > 0 && count < nonzeros) {
         buffer[bytes_read] = '\0';  // Null-terminate the buffer
@@ -156,17 +159,25 @@ MatrixEntry* read_coo_matrix(const char* filename, MatrixEntry* matrix) {
             col = (int)strtol(end_ptr, &end_ptr, 10);
             value = strtod(end_ptr, NULL);
 
+            if (row > col) {
+                lower_mat_count++;
+            }
+            else if (row < col) {
+                upper_mat_count++;
+            }
+            else if (row == col) {
+                diag_mat_count++;
+            }
+
             matrix->row[count] = row - 1;  // change to base 0
             matrix->col[count] = col - 1;  // change to base 0
             matrix->value[count] = value;
             count++;
-            k++;
 
             line = strtok(NULL, "\n");
             
-            if (k >= 1000000) { // give user feedback as to reading progress for
+            if (count % 1000000 == 0) { // give user feedback as to reading progress for
                 printf("Nonzeros read: %d of %d\n", count, nonzeros);
-                k = 0;
             }
         }
 
@@ -179,10 +190,20 @@ MatrixEntry* read_coo_matrix(const char* filename, MatrixEntry* matrix) {
     free(buffer);
     fclose(file);
 
+    // check for symmetry and missing values
     if (count != nonzeros) {
-        printf("Error: The number of non-zero elements parsed (%d) does not match the expected count (%d)\n", count, nonzeros);
+        printf("\nError: The number of non-zero elements parsed (%d) does not match the expected count (%d)\n", count, nonzeros);
         exit(EXIT_FAILURE);
     }
+    if (lower_mat_count != upper_mat_count) {
+        printf("\nError: Matrix is not symmetrical!\nThe number of non-zero elements found in the lower triangular matrix (%d)\ndoes not match the number of non-zero elements found in the upper triangular matrix (%d)\n", lower_mat_count, upper_mat_count);
+        exit(EXIT_FAILURE);
+    }
+    if (diag_mat_count != matrix->dim) {
+        printf("\nError: The number of non-zero elements on the diagonal (%d) does not match the expected count (%d)\n", diag_mat_count, matrix->dim);
+        exit(EXIT_FAILURE);
+    }
+
     printf("Nonzeros read: %d of %d\n", count, nonzeros);
     printf("\n---------- matrix read complete ----------\n");
     return matrix;

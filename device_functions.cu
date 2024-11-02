@@ -1,5 +1,4 @@
 #include "device_functions.h"
-#include <math.h>
 
 __device__ int globalCounter = 0; // Declare globalCounter as a device variable
 
@@ -51,10 +50,9 @@ __global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_va
                 printf("DIAG ERROR %lf\n", out_value[position]);
             }*/
 
-            if (position > 3329163) {
+            if (position > 3329163 ) {
                 printf("DIAG POSITION %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx - 1]);
             }
-
             if (idx > 6573443) {
                 printf("DIAG IDX %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx-1]);
             }
@@ -71,7 +69,6 @@ __global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_va
             if (position > 3329163) {
                 printf("MAIN POSITION %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx - 1]);
             }
-
             if (idx > 6573443) {
                 printf("MAIN IDX %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx - 1]);
             }

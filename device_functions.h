@@ -2,6 +2,7 @@
 #define DEVICE_HEADER_H
 
 #include "common_includes.h"
+#include <math.h>
 
 #define CUDA_BLOCK_SIZE 1024 // 1024 is max block size for a CUDA operation
 
