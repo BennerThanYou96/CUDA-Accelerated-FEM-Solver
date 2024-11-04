@@ -77,6 +77,10 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
 
     cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     
+    clock_t start, end; // timer variables
+    //printf("SSOR PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    double totalTime = 0;
+
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
 
@@ -102,11 +106,13 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         // Check convergence and break if threshold met
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
-            printf("Convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
+            printf("\nConvergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
             break; // break out of while loop
         }
-
+        start = clock();
         triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
+        end = clock();
+        totalTime+=(double)(end - start) / CLOCKS_PER_SEC;
 
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
@@ -124,10 +130,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         if (iteration % modulo == 0) {
             printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
         }
-        /*printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
-        if (iteration > 5) {
-            exit(EXIT_SUCCESS);
-        }*/
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
@@ -166,4 +168,5 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     // as we might need it elsewhere. Check other methods to determine if preconmatrix will be of same format as with PCG.
 
     printf("\n------end PCG method------\n");
+    printf("TIME IN FORWARDS-BACKWARDS SOLVE: %lf\n", totalTime);
 }

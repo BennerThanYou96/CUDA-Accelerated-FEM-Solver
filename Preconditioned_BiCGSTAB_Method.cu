@@ -4,13 +4,11 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
     cusparseDnVecDescr_t vecinput, vecoutput; // These used to create the buffersize. vecX points to null_vec, vecY points to host_result_vector.
     cusparseDnVecDescr_t vecP, vecV, vecT, vecS; // used to create descriptors pointing to arrays
-    cusparseDnMatDescr_t vecY_asMat; // cusparse descriptor for temporary variable
-    cusparseDnMatDescr_t vecZ_asMat; // cusparse descriptor for temporary variable
-    cusparseDnMatDescr_t vecS_asMat, vecT_asMat, vecKS_asMat, vecKT_asMat, vecP_asMat;
-    cusparseDnMatDescr_t vecRes_asMat; // residual vector in matrix format
-    cusparseDnMatDescr_t vecTempA_asMat; // cusparse descriptor for temporary variable
-    cusparseDnVecDescr_t vecY;
-    cusparseDnVecDescr_t vecZ;
+    cusparseDnVecDescr_t vecY; // cusparse descriptor for temporary variable
+    cusparseDnVecDescr_t vecZ; // cusparse descriptor for temporary variable
+    cusparseDnVecDescr_t vecKS, vecKT;
+    cusparseDnVecDescr_t vecRes; // residual vector in matrix format
+    cusparseDnVecDescr_t vecTempA; // cusparse descriptor for temporary variable
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
@@ -67,15 +65,10 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     checkCudaError(cudaMalloc(&y_vector, vectorSize * sizeof(double)), "Failed to allocate y_vector"); // intiialize a_vector
     checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to initialize xvec"); // reset xvec from any previous solutions!
 
-    checkCusparseError(cusparseCreateDnMat(&vecTempA_asMat, vectorSize, 1, vectorSize, a_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecTempA_asMat descriptor failed"); // used for cusparse functions which require dense matrix
-    checkCusparseError(cusparseCreateDnMat(&vecY_asMat, vectorSize, 1, vectorSize, y_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecY_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnMat(&vecZ_asMat, vectorSize, 1, vectorSize, z_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecZ_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnMat(&vecS_asMat, vectorSize, 1, vectorSize, s_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecS_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnMat(&vecT_asMat, vectorSize, 1, vectorSize, t_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecT_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnMat(&vecKS_asMat, vectorSize, 1, vectorSize, ks_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecKS_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnMat(&vecKT_asMat, vectorSize, 1, vectorSize, kt_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecKT_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnMat(&vecRes_asMat, vectorSize, 1, vectorSize, residualVector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecRes_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnMat(&vecP_asMat, vectorSize, 1, vectorSize, p_vector, CUDA_R_64F, CUSPARSE_ORDER_COL), "vecP_asMat descriptor failed");
+    checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_R_64F), "vecTempA_asMat descriptor failed"); // used for cusparse functions which require dense matrix
+    checkCusparseError(cusparseCreateDnVec(&vecKS, vectorSize, ks_vector, CUDA_R_64F), "vecKS_asMat descriptor failed");
+    checkCusparseError(cusparseCreateDnVec(&vecKT, vectorSize, kt_vector, CUDA_R_64F), "vecKT_asMat descriptor failed");
+    checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, residualVector, CUDA_R_64F), "vecRes_asMat descriptor failed");
     checkCusparseError(cusparseCreateDnVec(&vecY, vectorSize, y_vector, CUDA_R_64F), "vecY descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecZ, vectorSize, z_vector, CUDA_R_64F), "vecZ descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecP, vectorSize, p_vector, CUDA_R_64F), "p_vector descriptor fail");
@@ -106,7 +99,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
 
     while (1) {
         // this works but badly when using vecRes_asMat instead of vecP_asMat, even though vecRes_asMat is completely wrong!
-        triangular_solve2(cusparseHandle, matL, vecY_asMat, vecP_asMat, vecTempA_asMat); // solve M*y = r for y with forward backwards solve, M = L*L^T
+        triangular_solve(cusparseHandle, matL, vecY, vecP, vecTempA); // solve M*y = r for y with forward backwards solve, M = L*L^T
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecY, &cs_beta, vecV, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*p mat-vec multiplication failed"); // v = A * y
 
         cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, v_vector, 1, &alpha_denominator); // defines alpha denominator
@@ -128,12 +121,12 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
             break; // break out of while loop
         }
         
-        triangular_solve2(cusparseHandle, matL, vecZ_asMat, vecS_asMat, vecTempA_asMat); // solve M*z = s for y with forward backwards solve, M = L*L^T
+        triangular_solve(cusparseHandle, matL, vecZ, vecS, vecTempA); // solve M*z = s for y with forward backwards solve, M = L*L^T
 
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecZ, &cs_beta, vecT, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*z mat-vec multiplication failed"); // t = A*z
 
-        solveSparseTriangularSystem(cusparseHandle, matL, vecKS_asMat, vecS_asMat); // K * x = s
-        solveSparseTriangularSystem(cusparseHandle, matL, vecKT_asMat, vecT_asMat); // K * x = t
+        solveSparseTriangularSystem(cusparseHandle, matL, vecKS, vecS); // K * x = s
+        solveSparseTriangularSystem(cusparseHandle, matL, vecKT, vecT); // K * x = t
 
         cublasDdot(cublasHandle, vectorSize, kt_vector, 1, ks_vector, 1, &omega_numerator); // defines omega denominator
         cublasDdot(cublasHandle, vectorSize, kt_vector, 1, kt_vector, 1, &omega_denominator); // defines omega denominator
@@ -185,13 +178,13 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     cusparseDestroyDnVec(vecoutput);
     cusparseDestroyDnVec(vecP);
     cusparseDestroyDnVec(vecV);
-    cusparseDestroyDnMat(vecY_asMat);
-    cusparseDestroyDnMat(vecRes_asMat);
-    cusparseDestroyDnMat(vecTempA_asMat);
-    cusparseDestroyDnMat(vecKS_asMat);
-    cusparseDestroyDnMat(vecKT_asMat);
-    cusparseDestroyDnMat(vecS_asMat);
-    cusparseDestroyDnMat(vecT_asMat);
+    cusparseDestroyDnVec(vecY);
+    cusparseDestroyDnVec(vecRes);
+    cusparseDestroyDnVec(vecTempA);
+    cusparseDestroyDnVec(vecKS);
+    cusparseDestroyDnVec(vecKT);
+    cusparseDestroyDnVec(vecS);
+    cusparseDestroyDnVec(vecT);
 
     if (dBuffer) {
         cudaFree(dBuffer);       // Free temporary buffer

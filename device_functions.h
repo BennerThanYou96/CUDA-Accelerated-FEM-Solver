@@ -22,9 +22,8 @@ void checkCublasError(cublasStatus_t err, const char* msg);
 void resetGlobalCounter(); // reset Global Counter
 
 // linear algebra operations
-void solveSparseTriangularSystem(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t L_mat, cusparseDnMatDescr_t vecX_asMat, cusparseDnMatDescr_t vecT_asMat);
+void solveSparseTriangularSystem(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t L_mat, cusparseDnVecDescr_t vecX, cusparseDnVecDescr_t vecT);
 void triangular_solve(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnVecDescr_t vecZ, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTemp_a);
-void triangular_solve2(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnMatDescr_t vecZ, cusparseDnMatDescr_t vecRes, cusparseDnMatDescr_t vecTemp_a);
 
 // memory and descriptor operations
 void gpu_memset(FEAData* bulkdata); // allocate gpu memory for standard matrix A and b-vector used in all methods
