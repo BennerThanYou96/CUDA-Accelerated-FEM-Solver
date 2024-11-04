@@ -49,8 +49,8 @@ void jacobi_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, P
     // L-matrix initialization
     MatrixEntry* matrixA = bulkdata->matrix; // local pointer for readability of input matrix A, this is host-side data
     MatrixEntry* matrixL_host = L_matrix->matrix; // local pointer for readability
-    // allocate memory for the rows, cols, and values arrays, jacobi matrix is just main diagonal matrix
 
+    // allocate memory for the rows, cols, and values arrays, jacobi matrix is just main diagonal matrix
     int L_mat_nonzeros = matrixA->dim; // jacobi preconditioner is just inverse of main diagonal values, meaning nonzeros = degrees of freedom of matrix
     matrixL_host->row = (int*)malloc(L_mat_nonzeros * sizeof(int));
     matrixL_host->col = (int*)malloc(L_mat_nonzeros * sizeof(int));
@@ -93,7 +93,8 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
     int* d_globalCounter; // 
 
     // allocate memory for the rows, cols, and values arrays
-    int L_mat_nonzeros = (matrixA->nonzeros + matrixA->dim) / 2;
+    //int L_mat_nonzeros = (matrixA->nonzeros + matrixA->dim) / 2;
+    int L_mat_nonzeros = matrixA->strict_lower_nnz + matrixA->dim; // equivalent to strict lower matrix nonzeros plus values on diagonal
     matrixL_host->row = (int*)malloc(L_mat_nonzeros * sizeof(int));
     matrixL_host->col = (int*)malloc(L_mat_nonzeros * sizeof(int));
     matrixL_host->value = (double*)malloc(L_mat_nonzeros * sizeof(double));
@@ -107,70 +108,36 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
     dim3 gridSize((matrixA->nonzeros + blockSize.x - 1) / blockSize.x);
 
     printf("Beginning lower triangular matrix extraction\n");
-
-    //extractSSORlowerTriangle <<< gridSize, blockSize >>> (bulkdata->d_mat_row, bulkdata->d_mat_col, bulkdata->d_mat_value,
-    //    L_matrix->d_matC_row, L_matrix->d_matC_col, L_matrix->d_matC_value, matrixA->nonzeros);
-    //cudaDeviceSynchronize();
-
-
-    int* temprow = (int*)malloc((L_mat_nonzeros) * sizeof(int));
-    int* tempcol = (int*)malloc((L_mat_nonzeros) * sizeof(int));
-    double* tempval = (double*)malloc((L_mat_nonzeros) * sizeof(double));
-    int position = 0;
-
-    for (int i = 0; i < matrixA->nonzeros; i++) {
-        if (matrixA->row[i] > matrixA->col[i]) {
-            temprow[position] = matrixA->row[i];
-            tempcol[position] = matrixA->col[i];
-            tempval[position] = matrixA->value[i];
-            position++;
-        }
-        else if (matrixA->row[i] == matrixA->col[i]) {
-            temprow[position] = matrixA->row[i];
-            tempcol[position] = matrixA->col[i];
-            tempval[position] = sqrt(matrixA->value[i]); // math.h included in device_functions.h
-            position++;
-        }
-    }
-
-    printf("%lf %d %d %d %d\n", tempval[L_mat_nonzeros - 2], temprow[L_mat_nonzeros - 2], tempcol[L_mat_nonzeros - 2], position, L_mat_nonzeros);
-    printf("%lf %d %d\n", matrixA->value[matrixA->nonzeros - 1], matrixA->row[matrixA->nonzeros - 1], matrixA->col[matrixA->nonzeros - 1]);
-    printf("%d\n", (matrixA->nonzeros - matrixA->dim) / 2 + matrixA->dim);
-    exit(EXIT_SUCCESS);
-
-    checkCudaError(cudaMemcpy(L_matrix->d_matC_row, temprow, (L_mat_nonzeros) * sizeof(int), cudaMemcpyHostToDevice), "Failed to copy temprow");
-    checkCudaError(cudaMemcpy(L_matrix->d_matC_col, tempcol, (L_mat_nonzeros) * sizeof(int), cudaMemcpyHostToDevice), "Failed to copy tempcol");
-    checkCudaError(cudaMemcpy(L_matrix->d_matC_value, tempval, (L_mat_nonzeros) * sizeof(double), cudaMemcpyHostToDevice), "Failed to copy tempval");
+    extractSSORlowerTriangle <<< gridSize, blockSize >>> (bulkdata->d_mat_row, bulkdata->d_mat_col, bulkdata->d_mat_value,
+        L_matrix->d_matC_row, L_matrix->d_matC_col, L_matrix->d_matC_value, matrixA->nonzeros);
+    cudaDeviceSynchronize();
     printf("Lower triangular matrix extracted\n");
 
-    int* temp = (int*)malloc((L_matrix->matrix->dim + 1) * sizeof(int));
-    int* temp2 = (int*)malloc((L_mat_nonzeros) * sizeof(int));
-    int* temp3 = (int*)malloc((L_mat_nonzeros) * sizeof(int));
-    double* temp4 = (double*)malloc((L_mat_nonzeros) * sizeof(double));
-    checkCudaError(cudaMemcpy(temp, L_matrix->device_matC_csrRowOffsets, (L_matrix->matrix->dim + 1) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 1");
-    checkCudaError(cudaMemcpy(temp2, L_matrix->d_matC_row, (L_mat_nonzeros) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 2");
-    checkCudaError(cudaMemcpy(temp3, L_matrix->d_matC_col, (L_mat_nonzeros) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 3");
-    checkCudaError(cudaMemcpy(temp4, L_matrix->d_matC_value, (L_mat_nonzeros) * sizeof(double), cudaMemcpyDeviceToHost), "ERROR 3");
+    //int* temp = (int*)malloc((L_matrix->matrix->dim + 1) * sizeof(int));
+    //int* temp2 = (int*)malloc((L_mat_nonzeros) * sizeof(int));
+    //int* temp3 = (int*)malloc((L_mat_nonzeros) * sizeof(int));
+    //double* temp4 = (double*)malloc((L_mat_nonzeros) * sizeof(double));
+    //checkCudaError(cudaMemcpy(temp, L_matrix->device_matC_csrRowOffsets, (L_matrix->matrix->dim + 1) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 1");
+    //checkCudaError(cudaMemcpy(temp2, L_matrix->d_matC_row, (L_mat_nonzeros) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 2");
+    //checkCudaError(cudaMemcpy(temp3, L_matrix->d_matC_col, (L_mat_nonzeros) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 3");
+    //checkCudaError(cudaMemcpy(temp4, L_matrix->d_matC_value, (L_mat_nonzeros) * sizeof(double), cudaMemcpyDeviceToHost), "ERROR 3");
 
-    printf("MAT A NNZ: %d  LMAT NNZ: %d\n\n", matrixA->nonzeros, L_mat_nonzeros);
-    /*for (int i = L_mat_nonzeros; i > L_mat_nonzeros - 5; i--) {
-        printf("%d %d %d        NONZEROS: %d    DIM: %d\n", temp[1], temp2[i - 1], temp3[i - 1], matrixL_host->nonzeros, matrixL_host->dim);
-    }*/
-    printf("\nSTATION 1\n");
-    for (int i = 0; i < L_matrix->matrix->nonzeros; i++) {
-        //printf("CSR: %d     ROW: %d     COL: %d     VAL: %.20lf\n", temp[i], temp2[i], temp3[i], temp4[i]);
-        if (temp4[i] == 0) {
-            printf("FAILURE FOUND %d\n", i);
-            //exit(EXIT_SUCCESS);
-        }
-        if (temp2[i] == 0 && temp3[i] == 0) {
-            printf("FIRST ROW FOUND %d\n", i);
-            printf("ROW: %d     COL: %d     VAL: %.20lf\n", temp2[L_mat_nonzeros-1], temp3[L_mat_nonzeros - 1], temp4[L_mat_nonzeros - 1]);
-            //exit(EXIT_SUCCESS);
-        }
-    }
-    printf("\nSUCCESS");
-    exit(EXIT_SUCCESS);
+    //printf("\nSTATION 1\n");
+    //for (int i = 0; i < L_matrix->matrix->nonzeros; i++) {
+    //    //printf("CSR: %d     ROW: %d     COL: %d     VAL: %.20lf\n", temp[i], temp2[i], temp3[i], temp4[i]);
+    //    if (temp4[i] == 0) {
+    //        printf("VALUE FAILURE FOUND %d\n", i);
+    //        //exit(EXIT_SUCCESS);
+    //    }
+    //    if (temp2[i] == 0 && temp3[i] == 0) {
+    //        printf("FIRST ROW FOUND %d\n", i);
+    //        printf("ROW: %d     COL: %d     VAL: %.20lf\n", temp2[L_mat_nonzeros-1], temp3[L_mat_nonzeros - 1], temp4[L_mat_nonzeros - 1]);
+    //        //exit(EXIT_SUCCESS);
+    //    }
+    //}
+
+    //printf("\nSUCCESS");
+    //exit(EXIT_SUCCESS);
 
 
     //Sort the COO matrix by row and column before converting to CSR
@@ -178,35 +145,24 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, L_matrix->d_matC_row, matrixL_host->nonzeros, matrixL_host->dim, L_matrix->device_matC_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
 
 
-    //int* temp = (int*)malloc((L_matrix->matrix->dim + 1) * sizeof(int));
-    //int* temp2 = (int*)malloc((L_matrix->matrix->nonzeros) * sizeof(int));
-    //int* temp3 = (int*)malloc((L_matrix->matrix->nonzeros) * sizeof(int));
-    //double* temp4 = (double*)malloc((L_matrix->matrix->nonzeros) * sizeof(double));
+    int* temp = (int*)malloc((L_matrix->matrix->dim + 1) * sizeof(int));
+    int* temp2 = (int*)malloc((L_matrix->matrix->nonzeros) * sizeof(int));
+    int* temp3 = (int*)malloc((L_matrix->matrix->nonzeros) * sizeof(int));
+    double* temp4 = (double*)malloc((L_matrix->matrix->nonzeros) * sizeof(double));
     checkCudaError(cudaMemcpy(temp, L_matrix->device_matC_csrRowOffsets, (L_matrix->matrix->dim + 1) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 1");
     checkCudaError(cudaMemcpy(temp2, L_matrix->d_matC_row, (L_matrix->matrix->nonzeros) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 2");
     checkCudaError(cudaMemcpy(temp3, L_matrix->d_matC_col, (L_matrix->matrix->nonzeros) * sizeof(int), cudaMemcpyDeviceToHost), "ERROR 3");
     checkCudaError(cudaMemcpy(temp4, L_matrix->d_matC_value, (L_matrix->matrix->nonzeros) * sizeof(double), cudaMemcpyDeviceToHost), "ERROR 3");
 
     printf("FROM END: %d %d\n", matrixA->nonzeros, L_mat_nonzeros);
-    /*for (int i = L_mat_nonzeros; i > L_mat_nonzeros - 5; i--) {
-        printf("%d %d %d        NONZEROS: %d    DIM: %d\n", temp[1], temp2[i - 1], temp3[i - 1], matrixL_host->nonzeros, matrixL_host->dim);
-    }*/
-    printf("\nSTATION 2\n");
-    for (int i = 0; i < 10; i++) {
-        //printf("CSR: %d     ROW: %d     COL: %d     VAL: %.20lf\n", temp[i], temp2[i], temp3[i], temp4[i]);
-        if (temp4[i] == 0) {
-            printf("FAILURE FOUND %d\n", i);
-            printf("CSR: %d     ROW: %d     COL: %d     VAL: %.20lf\n", temp[i], temp2[i], temp3[i], temp4[i]);
-        }
-        if (temp2[i] == 0 && temp3[i] == 0) {
-            printf("FIRST ROW FOUND %d\n", i);
-            printf("CSR: %d     ROW: %d     COL: %d     VAL: %.20lf\n", temp[i], temp2[i], temp3[i], temp4[i]);
-            //exit(EXIT_SUCCESS);
-        }
+    for (int i = matrixL_host->dim; i > matrixL_host->dim - 5; i--) {
+        printf("%d %d %d        VALUE: %lf\n", temp[i], temp2[i - 1], temp3[i - 1], temp4[i - 1]);
     }
-    printf("MADE END");
-    //exit(EXIT_SUCCESS);
-    //CONTINUE HERE WHY ARE READS NOT WORKING
+    printf("FROM BEGINNING\n");
+    for (int i = 0; i < 10; i++) {
+        printf("CSR: %d     ROW: %d     COL: %d     VALUE: %lf      INDEX: %d\n", temp[i], temp2[i], temp3[i], temp4[i], i);
+    }
+
     free(temp);
     free(temp2);
     free(temp4);
@@ -224,7 +180,7 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
     }
     printf("\n%lf %d %d\n", temp4[6573447], temp[6573447], temp2[6573447]);
     printf("CSR TEST COMPLETE\n");
-    exit(EXIT_SUCCESS);
+    //exit(EXIT_SUCCESS);
     
 
     checkCusparseError(cusparseCreateCsr(matL,

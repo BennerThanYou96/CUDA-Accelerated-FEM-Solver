@@ -10,10 +10,11 @@
 
 typedef struct { // Sparse matrix struct
     int* row;
-    int* col; // can also be considered index for better understanding
+    int* col;
     double* value;
     int nonzeros;
     int dim;
+    int strict_lower_nnz; // holds number of nonzeros in strict lower matrix, used for preconditioners in case of small numerical errors which create unsymmetrical matrix
 } MatrixEntry;
 
 typedef struct { // Dense vector struct

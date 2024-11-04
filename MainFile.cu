@@ -7,7 +7,7 @@
 #include "BiCGSTAB_Method.h"
 #include "Preconditioned_BiCGSTAB_Method.h"
 #include "preconditioners.h" // used for COO sorting before CSR conversion
-
+//
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
@@ -18,21 +18,6 @@ char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
-
-void checkpairing(MatrixEntry* matrix, int i) {
-    int input_row = matrix->row[i];
-    int input_col = matrix->col[i];
-
-    int check_row = matrix->col[i]; // swap i, j for pairing check
-    int check_col = matrix->row[i];
-
-    for (int k = 0; k < matrix->nonzeros; k++) {
-        if (matrix->row[k] == check_row && matrix->col[k] == check_col) {
-            return;
-        }
-    }
-    printf("MIRROR VALUE NOT FOUND %d %d %d %d %.20lf\n", input_row, input_col, check_row, check_col, matrix->value[i]);
-}
 
 void test_define(FEAData *bulkdata) {
     MatrixEntry* matrix = bulkdata->matrix;
@@ -122,39 +107,8 @@ int main() {
     //Sort the COO matrix by row and column before converting to CSR
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
-    
-    int above = 0, diag = 0, below = 0;
-    for (int i = 0; i < bulkdata.matrix->nonzeros; i++) {
-        if (bulkdata.matrix->row[i] > bulkdata.matrix->col[i]) {
-            //checkpairing(bulkdata.matrix, i);
-            below++;
-        }
-        else if (bulkdata.matrix->row[i] == bulkdata.matrix->col[i]) {
-            diag++;
-        }
-        else if (bulkdata.matrix->row[i] < bulkdata.matrix->col[i]) {
-            checkpairing(bulkdata.matrix, i); // REINSERT IF CHECKING FOR MISSING VALUES
-            above++;
-        }
-    }
-    printf("%d %d %d", above, diag, below);
-    exit(EXIT_SUCCESS);
-    
 
     //_______________ Methods Begin _____________________
-
-
-    //double* temp = (double*)malloc((bulkdata.matrix->nonzeros) * sizeof(double));
-    ////int* temp2 = (int*)malloc((bulkdata.matrix->nonzeros) * sizeof(int));
-    //cudaMemcpy(temp, bulkdata.d_mat_value, (bulkdata.matrix->nonzeros)*sizeof(double), cudaMemcpyDeviceToHost);
-    //for (int i = 0; i < bulkdata.matrix->nonzeros ; i++) {
-    //    if (temp[i] == 0) {
-    //        printf("FAILURE FOUND");
-    //    }
-    //}
-    //printf("\n%d", bulkdata.matrix->nonzeros);
-    //printf("\n%lf\n", temp[bulkdata.matrix->nonzeros - 1]);
-    //exit(EXIT_FAILURE);
 
     //start = clock();
     //CG_method(cusparseHandle, cublasHandle, &bulkdata);

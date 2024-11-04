@@ -51,13 +51,12 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     checkCudaError(cudaMalloc(&matA_p_vector, vectorSize * sizeof(double)), "Failed to allocate matA_p_vector");
     checkCudaError(cudaMalloc(&z_vector, vectorSize * sizeof(double)), "Failed to allocate z_vector"); // intiialize z_vector
     checkCudaError(cudaMalloc(&a_vector, vectorSize * sizeof(double)), "Failed to allocate a_vector"); // intiialize a_vector
-    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to initialize xvec"); // reset xvec from any previous solutions!
+    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to initialize xvec"); // reset xvec from any previous solutions
     checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_R_64F), "p_vector descriptor fail"); // used for cusparse functions which require dense matrix
     checkCusparseError(cusparseCreateDnVec(&vecZ, vectorSize, z_vector, CUDA_R_64F), "vecZ descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, residualVector, CUDA_R_64F), "vecRes descriptor fail");
 
-    // residualVector = r = b - A*x
-    // assume x0 = 0, therefore r0 = b
+    // residualVector = r = b - A*x, assuming x0 = 0, therefore r0 = b
     checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector"); // THIS IS THE PROBLEM LINE!!!!!!!!!!
 
     triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z = r for z with forward backwards solve
@@ -65,8 +64,19 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     double* temp = (double*)malloc(bulkdata->matrix->dim * sizeof(double));
     cudaMemcpy(temp, a_vector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
     printf("\nstation 1\n");
-    for (int i = 0; i < 1000; i++) {
+    printf("FROM END\n");
+    for (int i = bulkdata->matrix->dim-1; i > bulkdata->matrix->dim-10; i--) {
         printf("%lf\n", temp[i]);
+    }
+    printf("FROM BEGINNING\n");
+    for (int i = 0; i < 10; i++) {
+        printf("%lf\n", temp[i]);
+    }
+    for (int i = 0; i < bulkdata->matrix->dim; i++) {
+        if (isinf(temp[i])) {
+            printf("FAILURE FOUND %d", i);
+            exit(EXIT_FAILURE);
+        }
     }
     exit(EXIT_SUCCESS);
 
@@ -82,8 +92,8 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     double one = 1.0;
 
     cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
+    
     while (1) {
-
         double* temp = (double*)malloc(bulkdata->matrix->dim * sizeof(double));
         cudaMemcpy(temp, z_vector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
         printf("\nstation 1\n");

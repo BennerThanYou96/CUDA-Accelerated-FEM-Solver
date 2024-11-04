@@ -46,32 +46,12 @@ __global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_va
             out_row[position] = in_row[idx]; // Store at the next available index
             out_col[position] = in_col[idx]; // Store at the next available index
             out_value[position] = sqrt(in_value[idx]); // Store the SSOR diagonal value (see derivation of L_mat split)
-            /*if (out_row[position] == 0) {
-                printf("DIAG ERROR %lf\n", out_value[position]);
-            }*/
-
-            if (position > 3329163 ) {
-                printf("DIAG POSITION %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx - 1]);
-            }
-            if (idx > 6573443) {
-                printf("DIAG IDX %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx-1]);
-            }
         }
         else if (in_row[idx] > in_col[idx]) {
             int position = atomicAdd(&globalCounter, 1); // Atomically increment the counter and get the next available index
             out_row[position] = in_row[idx]; // Store at the next available index
             out_col[position] = in_col[idx]; // Store at the next available index
             out_value[position] = in_value[idx]; // Store the lower triangular value
-            /*if (out_value[position] == 0) {
-                printf("MAIN ERROR %lf\n", out_value[position]);
-            }*/
-
-            if (position > 3329163) {
-                printf("MAIN POSITION %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx - 1]);
-            }
-            if (idx > 6573443) {
-                printf("MAIN IDX %d %d %lf %lf\n", idx, position, in_value[idx], in_value[idx - 1]);
-            }
         }
     }
 }
