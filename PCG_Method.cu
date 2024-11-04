@@ -21,6 +21,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     int vectorSize = bulkdata->matrix->dim; // save size of vector for CUDA, cusparse and cublas functions. Comes up often.
     double* z_vector; // M * z = r
     double* a_vector; // vector for temporary variable used for forward-backwards solve
+    int modulo = 100; // accounts for convergence speed by preconditioner
 
     // define L matrix in gpu memory and create cusparse descriptor, create temporary a variable for triangular solve as well
     PreconMatrixData* L_matrix = (PreconMatrixData*)malloc(sizeof(PreconMatrixData)); // lower triangular matrix
@@ -35,10 +36,12 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     case JACOBI:
         printf("\nInitializing Jacobi Preconditioner\n");
         jacobi_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
+        modulo = 100;
         break;
     case SSOR:
         printf("\nInitializing SSOR Preconditioner\n");
         SSOR_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL); // preconMatrixC is actually the matrix (D+L)*sqrt(D^-1) for the SSOR preconditioner
+        modulo = 50;
         break;
     default:
         printf("\nUnknown Preconditioner\n");
@@ -61,25 +64,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
 
     triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA); // solve M*z = r for z with forward backwards solve
 
-    double* temp = (double*)malloc(bulkdata->matrix->dim * sizeof(double));
-    cudaMemcpy(temp, a_vector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
-    printf("\nstation 1\n");
-    printf("FROM END\n");
-    for (int i = bulkdata->matrix->dim-1; i > bulkdata->matrix->dim-10; i--) {
-        printf("%lf\n", temp[i]);
-    }
-    printf("FROM BEGINNING\n");
-    for (int i = 0; i < 10; i++) {
-        printf("%lf\n", temp[i]);
-    }
-    for (int i = 0; i < bulkdata->matrix->dim; i++) {
-        if (isinf(temp[i])) {
-            printf("FAILURE FOUND %d", i);
-            exit(EXIT_FAILURE);
-        }
-    }
-    exit(EXIT_SUCCESS);
-
     checkCudaError(cudaMemcpy(p_vector, z_vector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector");
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // intermediate variable, initialize to 0 for first call
     checkCusparseError(cusparseCreateDnVec(&vecP, vectorSize, p_vector, CUDA_R_64F), "p_vector descriptor fail");
@@ -94,20 +78,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     
     while (1) {
-        double* temp = (double*)malloc(bulkdata->matrix->dim * sizeof(double));
-        cudaMemcpy(temp, z_vector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
-        printf("\nstation 1\n");
-        for (int i = 0; i < 5; i++) {
-            printf("%lf\n", temp[i]);
-        }
-
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
-
-        cudaMemcpy(temp, residualVector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
-        printf("\nstation 2\n");
-        for (int i = 0; i < 5; i++) {
-            printf("%lf\n", temp[i]);
-        }
 
         // alpha_denominator  = p^T * A * p, done in two steps
         //step 1, A * p = matA_p_vector:
@@ -118,26 +89,12 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         alpha = alpha_numerator / alpha_denominator;
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
 
-        printf("ALPHA: %lf %lf %lf\n\n", alpha, alpha_numerator, alpha_denominator);
-        cudaMemcpy(temp, residualVector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
-        printf("\nstation 3\n");
-        for (int i = 0; i < 5; i++) {
-            printf("%lf\n", temp[i]);
-        }
-
         cublasDaxpy(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
 
         // define beta_denominator before updating vector r_k to r_(k+1)
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_denominator); // beta_denominator = r_k^T * r_k
 
         cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
-
-        cudaMemcpy(temp, residualVector, (bulkdata->matrix->dim * sizeof(double)), cudaMemcpyDeviceToHost);
-        printf("\nstation 3\n");
-        for (int i = 0; i < 5; i++) {
-            printf("%lf\n", temp[i]);
-        }
-        exit(EXIT_SUCCESS);
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         checkCublasError(cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm), "Norm calculation failed"); // handle, vector size, input vector, stride, output value (norm)
@@ -164,13 +121,13 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             printf("Max iterations of %d reached!", itermax);
             exit(EXIT_FAILURE);
         }
-        /*if (iteration % 100 == 0) {
+        if (iteration % modulo == 0) {
             printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
-        }*/
-        printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        }
+        /*printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
         if (iteration > 5) {
             exit(EXIT_SUCCESS);
-        }
+        }*/
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");

@@ -7,7 +7,7 @@
 #include "BiCGSTAB_Method.h"
 #include "Preconditioned_BiCGSTAB_Method.h"
 #include "preconditioners.h" // used for COO sorting before CSR conversion
-//
+
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
@@ -24,7 +24,7 @@ void test_define(FEAData *bulkdata) {
     bulkdata->vector = (VectorEntry*)malloc(sizeof(VectorEntry));
     VectorEntry* vector = bulkdata->vector;
 
-    int testsize = 20000;
+    int testsize = 5000;
     double sparcity = 0.7;
     int nonzeros = testsize + 2 * (int)(testsize * (1-sparcity));
     // Allocate memory for the matrix data
@@ -122,7 +122,7 @@ int main() {
     //start = clock();
     //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
     //end = clock();
-    //printf("PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    //printf("JACOBI PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     /*printf("\fResult vector looks like:\n");
     for (int i = 0; i < bulkdata.matrix->dim; i++) {
         printf("%lf\n", bulkdata.host_result_vector[i]);
@@ -131,25 +131,34 @@ int main() {
     start = clock();
     PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     end = clock();
-    printf("PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    printf("SSOR PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
+    //start = clock();
     //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
+    //end = clock();
+    //printf("BiCGSTAB Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
+    //start = clock();
     //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //end = clock();
+    //printf("BiCGSTAB Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
-    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    //start = clock();
+    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //end = clock();
+    //printf("BiCGSTAB Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);

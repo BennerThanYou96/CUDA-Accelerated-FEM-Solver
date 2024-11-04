@@ -23,35 +23,51 @@ void checkCublasError(cublasStatus_t err, const char* msg) {
     }
 }
 
+void resetGlobalCounter() {
+    int zero = 0;
+    checkCudaError(cudaMemcpyToSymbol(globalCounter, &zero, sizeof(int)), "error 1");
+    printf("Global device counter reset\n");
+}
+
 __global__ void diagonal_inverse_coo_kernel(int* in_row, int* in_col, double* in_value, double* out_value, int* out_row, int* out_col, int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
     if (idx < nonzeros) { // Ensure we don't go out of bounds
         if (in_row[idx] == in_col[idx]) {
-            int diag_idx = in_row[idx];    // The diagonal index is the row index (or column, as they are equal for diagonal)
-            out_row[diag_idx] = diag_idx;  // Store the diagonal position in out_row
-            out_col[diag_idx] = diag_idx;  // Store the diagonal position in out_col
-            out_value[diag_idx] = 1/in_value[idx];  // Store the inverted diagonal value directly (D^-1)
+            int diag_idx = in_row[idx];   // The diagonal index is the row index (or column, as they are equal for diagonal)
+            out_row[diag_idx] = diag_idx; // Store the diagonal position in out_row
+            out_col[diag_idx] = diag_idx; // Store the diagonal position in out_col
+            out_value[diag_idx] = 1/in_value[idx]; // Store the inverted diagonal value directly (D^-1)
         }
     }
 }
 
-// extracts STRICT lower diagonal matrix and diagonal times the sqrt of the diagonal, creating SSOR L-matrix
-__global__ void extractSSORlowerTriangle(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros) {
+// extracts SSOR diagonal matrix
+__global__ void SSOR_diagonal(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
     if (idx < nonzeros) { // Ensure we don't go out of bounds of MatrixA nonzeros (values) array
         if (in_row[idx] == in_col[idx]) {
-            int position = atomicAdd(&globalCounter, 1); // Atomically increment the counter and get the next available index
-            out_row[position] = in_row[idx]; // Store at the next available index
-            out_col[position] = in_col[idx]; // Store at the next available index
-            out_value[position] = sqrt(in_value[idx]); // Store the SSOR diagonal value (see derivation of L_mat split)
+            atomicAdd(&globalCounter, 1); // increment atomic add for using 
+            int diag_idx = in_row[idx];   // The diagonal index is the row index (or column, as they are equal for diagonal)
+            out_row[diag_idx] = diag_idx; // Store the diagonal position in out_row
+            out_col[diag_idx] = diag_idx; // Store the diagonal position in out_col
+            out_value[diag_idx] = sqrt(in_value[idx]); // Store the SSOR diagonal value (see derivation of L_mat split)
         }
-        else if (in_row[idx] > in_col[idx]) {
+    }
+}
+
+// extracts SSOR strict lower triangular matrix based off of diagonal entries
+__global__ void SSOR_strict_lower(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros) {
+    int idx = blockDim.x * blockIdx.x + threadIdx.x;
+
+    if (idx < nonzeros) { // Ensure we don't go out of bounds of MatrixA nonzeros (values) array
+        if (in_row[idx] > in_col[idx]) {
             int position = atomicAdd(&globalCounter, 1); // Atomically increment the counter and get the next available index
+            int diag_entry_position = in_col[idx];
             out_row[position] = in_row[idx]; // Store at the next available index
             out_col[position] = in_col[idx]; // Store at the next available index
-            out_value[position] = in_value[idx]; // Store the lower triangular value
+            out_value[position] = in_value[idx]/out_value[diag_entry_position]; // each entry is multiplied by the value of the main diagonal entry above it.
         }
     }
 }
