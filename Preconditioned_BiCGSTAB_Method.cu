@@ -24,27 +24,27 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     double* z_vector; // used as intermediate variable in preconditioned BiCGSTAB method
     double* a_vector; // vector for temporary variable used for forward-backwards solve
     double* ks_vector, *kt_vector; // used for omega variable definition, forwards-only triangular solve used
+    int iteration_print;
 
     // define L matrix in gpu memory and create cusparse descriptor, create temporary a variable for triangular solve as well
     PreconMatrixData* L_matrix = (PreconMatrixData*)malloc(sizeof(PreconMatrixData)); // lower triangular matrix
     L_matrix->matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // allocate host-side matrix memory
     cusparseSpMatDescr_t matL; // cusparse descriptor for lower triangular matrix
 
+    printf("\n------begin Preconditioned BiCGSTAB method------\n");
     // create matrix and buffer cusparse descriptors
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
-
-    printf("\n------begin Preconditioned BiCGSTAB method------\n");
-
     switch (preconType) { // select preconditioner
     case JACOBI:
         printf("\nInitializing Jacobi Preconditioner\n");
         jacobi_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
-        //create_L_mat(cusparseHandle, &matL, L_matrix, preconMatrixC); // create lower triangular matrix
+        iteration_print = 100;
         break;
     case SSOR:
         // preconMatrixC is actually the matrix (D+L)*sqrt(D^-1) for the SSOR preconditioner
         printf("\nInitializing SSOR Preconditioner\n");
         SSOR_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
+        iteration_print = 50;
         break;
     default:
         printf("\nUnknown Preconditioner\n");
@@ -86,7 +86,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
 
     // temp variables for while loop
     double alpha_denominator, omega_numerator, omega_denominator;
-    int iteration = 0, itermax = 10000;
+    int iteration = 0, itermax = 100000;
     double neg_alpha, neg_omega;
     double one = 1.0;
 
@@ -94,54 +94,62 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
+    size_t bufferSize_forward = 0, bufferSize_backward = 0;
+    void* b_forward = nullptr, * b_backward = nullptr;
+    cusparseSpSVDescr_t spSVforward = NULL, spSVbackward = NULL;
+    cusparseSpSV_createDescr(&spSVforward);
+    cusparseSpSV_createDescr(&spSVbackward);
+
+    create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, b_forward, spSVbackward, bufferSize_backward, b_backward, matL, vecRes, vecTempA, vecZ);
+
     cublasDnrm2(cublasHandle, bulkdata->matrix->dim, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
     while (1) {
-        // this works but badly when using vecRes_asMat instead of vecP_asMat, even though vecRes_asMat is completely wrong!
-        triangular_solve(cusparseHandle, matL, vecY, vecP, vecTempA); // solve M*y = r for y with forward backwards solve, M = L*L^T
+        // step 1
+        triangular_solve(cusparseHandle, matL, vecY, vecP, vecTempA, spSVforward, spSVbackward); // solve M*y = r for y with forward backwards solve, M = L*L^T
+        // step 2
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecY, &cs_beta, vecV, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*p mat-vec multiplication failed"); // v = A * y
-
+        // step 3
         cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, v_vector, 1, &alpha_denominator); // defines alpha denominator
         cudaDeviceSynchronize();
         alpha = rho / alpha_denominator;
         neg_alpha = -alpha;
-
+        // step 4
         scaledVectorAdd <<< gridSize, blockSize >>> (h_vector, bulkdata->d_xvec, y_vector, alpha, vectorSize); // h = x + alpha*y
+        // step 5
         scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, residualVector, v_vector, neg_alpha, vectorSize); // s = r - alpha*v
         cublasDnrm2(cublasHandle, vectorSize, s_vector, 1, &computedNorm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
-
-        // Check convergence and break if threshold met
+        // step 6, check convergence and break if threshold met
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("S-Vector convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
             // copy result from device to host
             checkCudaError(cudaMemcpy(bulkdata->host_result_vector, h_vector, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
-
             break; // break out of while loop
         }
-        
-        triangular_solve(cusparseHandle, matL, vecZ, vecS, vecTempA); // solve M*z = s for y with forward backwards solve, M = L*L^T
-
+        // step 7
+        triangular_solve(cusparseHandle, matL, vecZ, vecS, vecTempA, spSVforward, spSVbackward); // solve M*z = s for y with forward backwards solve, M = L*L^T
+        // step 8
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecZ, &cs_beta, vecT, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*z mat-vec multiplication failed"); // t = A*z
-
+        // step 9
         solveSparseTriangularSystem(cusparseHandle, matL, vecKS, vecS); // K * x = s
         solveSparseTriangularSystem(cusparseHandle, matL, vecKT, vecT); // K * x = t
-
         cublasDdot(cublasHandle, vectorSize, kt_vector, 1, ks_vector, 1, &omega_numerator); // defines omega denominator
         cublasDdot(cublasHandle, vectorSize, kt_vector, 1, kt_vector, 1, &omega_denominator); // defines omega denominator
         cudaDeviceSynchronize();
-
         omega = omega_numerator / omega_denominator;
         neg_omega = -omega;
-    
+        // step 10
         scaledVectorAdd <<< gridSize, blockSize >>> (bulkdata->d_xvec, h_vector, z_vector, omega, vectorSize); // x = h + omega * z
+        // step 11
         scaledVectorAdd <<< gridSize, blockSize >>> (residualVector, s_vector, t_vector, neg_omega, vectorSize); // r = s - omega * t
-
+        // step 12
         cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // calculate norm of residual vector
+        // step 13
         cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronize call
 
-        // Check convergence and break if threshold met
+        // Check convergence and break if threshold met, part of step 12
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("Residual convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
@@ -150,10 +158,10 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
 
             break; // break out of while loop
         }
-
+        // step 14
         beta = (alpha / omega) * (rho_plus_one / rho);
         rho = rho_plus_one; // update rho for next iteration
-
+        // step 15
         compute_p <<< gridSize, blockSize >>> (p_vector, residualVector, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)
         
         iteration++; // count iterations to prevent endless loop
@@ -161,15 +169,11 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
             printf("\nMax iterations of %d reached!\n", iteration);
             exit(EXIT_FAILURE);
         }
-        printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        if (iteration % iteration_print == 0) {
+            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        }
+        //printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
     }
-
-    /*double* temp = (double*)malloc(3 * sizeof(double));
-    cudaMemcpy(temp, bulkdata->d_xvec, (3) * sizeof(double), cudaMemcpyDeviceToHost);
-    for (int i = 0; i < 3; i++) {
-        printf("%lf\n", temp[i]);
-    }
-    exit(EXIT_FAILURE);*/
 
     // destroy handles and free memory
     cusparseDestroySpMat(matA);
@@ -186,11 +190,28 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     cusparseDestroyDnVec(vecS);
     cusparseDestroyDnVec(vecT);
 
-    if (dBuffer) {
-        cudaFree(dBuffer);       // Free temporary buffer
-    }
+    // free temporary buffers
+    cudaFree(dBuffer);
+    cudaFree(b_forward);
+    cudaFree(b_backward);
+    cusparseSpSV_destroyDescr(spSVforward);
+    cusparseSpSV_destroyDescr(spSVbackward);
+
     cudaFree(residualVector);
     cudaFree(p_vector);
     cudaFree(v_vector);
+
+    cudaFree(L_matrix->d_matC_value);
+    cudaFree(L_matrix->d_matC_row);
+    cudaFree(L_matrix->d_matC_col);
+    cudaFree(L_matrix->device_matC_csrRowOffsets);
+
+    free(L_matrix->matrix->row);
+    free(L_matrix->matrix->col);
+    free(L_matrix->matrix->value);
+    free(L_matrix->matrix); // Free the matrix struct itself
+
+    free(L_matrix);
+
     printf("\n------end Preconditioned BiCGSTAB method------\n");
 }

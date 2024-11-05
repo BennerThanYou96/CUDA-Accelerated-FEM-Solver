@@ -23,7 +23,10 @@ void resetGlobalCounter(); // reset Global Counter
 
 // linear algebra operations
 void solveSparseTriangularSystem(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t L_mat, cusparseDnVecDescr_t vecX, cusparseDnVecDescr_t vecT);
-void triangular_solve(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnVecDescr_t vecZ, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTemp_a);
+void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cusparseSpSVDescr_t spSVforward, size_t bufferSize_forward, void* b_forward, cusparseSpSVDescr_t spSVbackward,
+    size_t bufferSize_backward, void* b_backward, cusparseSpMatDescr_t matL, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTempA, cusparseDnVecDescr_t vecZ);
+void triangular_solve(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnVecDescr_t vecZ, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTemp_a,
+    cusparseSpSVDescr_t spSVforward, cusparseSpSVDescr_t spSVbackward);
 
 // memory and descriptor operations
 void gpu_memset(FEAData* bulkdata); // allocate gpu memory for standard matrix A and b-vector used in all methods

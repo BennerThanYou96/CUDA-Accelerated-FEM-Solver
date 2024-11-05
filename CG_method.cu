@@ -15,6 +15,7 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     double cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
     double alpha, beta; // scalar values
     int vectorSize = bulkdata->matrix->dim; // save size of vector for fucntions. Comes up often.
+    int iteration_print = 1000;
 
     // create matrix and buffer cusparse descriptors
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
@@ -78,7 +79,7 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         // Check convergence and break if threshold met
         cudaDeviceSynchronize();
         if ((computedNorm/b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
-            printf("\nConvergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
+            printf("\nConvergence achieved with norm: %lf after %d iterations\n", (computedNorm / b_norm), iteration);
             break; // break out of while loop
         }
 
@@ -96,7 +97,11 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
             printf("Max iterations of %d reached!", itermax);
             exit(EXIT_FAILURE);
         }
-        printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+        //printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+
+        if (iteration % iteration_print == 0) {
+            printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+        }
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");

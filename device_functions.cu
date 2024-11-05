@@ -146,85 +146,74 @@ void solveSparseTriangularSystem(cusparseHandle_t cusparseHandle,
     cudaFree(buffer);
 }
 
-// this function performs a forwards-backwards solve with a lower triangular matrix using SpSV function set.
-void triangular_solve(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnVecDescr_t vecZ, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTemp_a) {
-    size_t bufferSize = 0; // Declare variables for buffer size and buffer allocation
-    void* buffer = nullptr;
-    double alpha = 1.0; // Initialize alpha for scaling (usually set to 1.0)
+void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cusparseSpSVDescr_t spSVforward, size_t bufferSize_forward, void* b_forward, cusparseSpSVDescr_t spSVbackward,
+    size_t bufferSize_backward, void* b_backward, cusparseSpMatDescr_t matL, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTempA, cusparseDnVecDescr_t vecZ) {
 
-    // Forward solve: L * a = r
-    // Step 1: Create SpSV descriptor
-    cusparseSpSVDescr_t spSVDescr = NULL;
-    cusparseSpSV_createDescr(&spSVDescr);
-
-    // Step 2: Query buffer size for forward solve (L * a = r)
+    double alpha = 1.0;
     checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle,
         CUSPARSE_OPERATION_NON_TRANSPOSE,  // opA
         &alpha,
         matL, // matrix A
         vecRes, // vector r
-        vecTemp_a, // vector a (output)
+        vecTempA, // vector a (output)
         CUDA_R_64F,  // Use the appropriate data type (double precision in this case)
         CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr,
-        &bufferSize), "cuSparse Buffer Error");
+        spSVforward,
+        &bufferSize_forward), "cuSparse Buffer Error");
+    cudaMalloc(&b_forward, bufferSize_forward); // Allocate memory for buffer
 
-    // Step 3: Allocate memory for buffer
-    cudaMalloc(&buffer, bufferSize);
-
-    // Step 4: Perform analysis for forward solve
-    checkCusparseError(cusparseSpSV_analysis(cusparseHandle,
+    cusparseSpSV_analysis(cusparseHandle,
         CUSPARSE_OPERATION_NON_TRANSPOSE,
         &alpha,
         matL,
+        vecTempA,
         vecRes,
-        vecTemp_a,
         CUDA_R_64F,
         CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr,
-        buffer), "cuSparse Analysis Error");
+        spSVforward,
+        b_forward);
 
-    // Step 5: Solve L * a = r (forward solve)
-    checkCusparseError(cusparseSpSV_solve(cusparseHandle,
-        CUSPARSE_OPERATION_NON_TRANSPOSE,
-        &alpha,
-        matL,
-        vecRes,
-        vecTemp_a,
-        CUDA_R_64F,
-        CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr), "Cusparse Solve Error");
-
-    // Backward solve: L^T * z = a
-    // Step 6: Query buffer size for backward solve (L^T * z = a)
-    cusparseSpSV_bufferSize(cusparseHandle,
-        CUSPARSE_OPERATION_TRANSPOSE,
+    checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle,
+        CUSPARSE_OPERATION_TRANSPOSE,  // opA
         &alpha,
         matL, // matrix A
-        vecTemp_a,  // vector a (input)
-        vecZ, // vector z (output)
-        CUDA_R_64F,
+        vecZ, // vector z
+        vecTempA, // vector a (output)
+        CUDA_R_64F,  // Use the appropriate data type (double precision in this case)
         CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr,
-        &bufferSize);
+        spSVbackward,
+        &bufferSize_backward), "cuSparse Buffer Error");
+    cudaMalloc(&b_backward, bufferSize_backward); // Allocate memory for buffer
 
-    // Step 7: Reallocate buffer if necessary (if backward solve needs more memory)
-    cudaFree(buffer);
-    cudaMalloc(&buffer, bufferSize);
-
-    // Step 8: Perform analysis for backward solve
     cusparseSpSV_analysis(cusparseHandle,
         CUSPARSE_OPERATION_TRANSPOSE,
         &alpha,
         matL,
-        vecTemp_a,
+        vecTempA,
         vecZ,
         CUDA_R_64F,
         CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr,
-        buffer);
+        spSVbackward,
+        b_backward);
+}
 
-    // Step 9: Solve L^T * z = a (backward solve)
+// this function performs a forwards-backwards solve with a lower triangular matrix using SpSV function set.
+void triangular_solve(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t matL, cusparseDnVecDescr_t vecZ, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTemp_a,
+    cusparseSpSVDescr_t spSVforward, cusparseSpSVDescr_t spSVbackward) {
+    double alpha = 1.0; // Initialize alpha for scaling (usually set to 1.0)
+
+    // Step 1: Solve L * a = r (forward solve)
+    checkCusparseError(cusparseSpSV_solve(cusparseHandle,
+        CUSPARSE_OPERATION_NON_TRANSPOSE,
+        &alpha,
+        matL,
+        vecRes,
+        vecTemp_a,
+        CUDA_R_64F,
+        CUSPARSE_SPSV_ALG_DEFAULT,
+        spSVforward), "Cusparse Solve Error");
+
+    // Step 2: Solve L^T * z = a (backward solve)
     checkCusparseError(cusparseSpSV_solve(cusparseHandle,
         CUSPARSE_OPERATION_TRANSPOSE,
         &alpha,
@@ -233,11 +222,7 @@ void triangular_solve(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t
         vecZ,
         CUDA_R_64F,
         CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr), "Cusparse Solve Error");
-
-    // Clean up: free buffer and destroy the descriptor
-    cudaFree(buffer);
-    cusparseSpSV_destroyDescr(spSVDescr);
+        spSVbackward), "Cusparse Solve Error");
 }
 
 void preconditioner_matrix_malloc(PreconMatrixData *preconMatrixC) {

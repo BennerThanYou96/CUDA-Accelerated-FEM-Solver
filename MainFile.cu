@@ -119,14 +119,14 @@ int main() {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
-    //start = clock();
-    //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
-    //end = clock();
-    //printf("JACOBI PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
-    /*printf("\fResult vector looks like:\n");
-    for (int i = 0; i < bulkdata.matrix->dim; i++) {
-        printf("%lf\n", bulkdata.host_result_vector[i]);
-    }*/
+    start = clock();
+    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    end = clock();
+    printf("JACOBI PCG Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    //printf("\fResult vector looks like:\n");
+    //for (int i = 0; i < bulkdata.matrix->dim; i++) {
+    //    printf("%lf\n", bulkdata.host_result_vector[i]);
+    //}
 
     start = clock();
     PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
@@ -137,17 +137,17 @@ int main() {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
-    //start = clock();
+    start = clock();
     //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
-    //end = clock();
-    //printf("BiCGSTAB Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    end = clock();
+    printf("BiCGSTAB Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
     //start = clock();
-    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     //end = clock();
     //printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
@@ -156,7 +156,7 @@ int main() {
     //}
 
     //start = clock();
-    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     //end = clock();
     //printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     //printf("\fResult vector looks like:\n");
