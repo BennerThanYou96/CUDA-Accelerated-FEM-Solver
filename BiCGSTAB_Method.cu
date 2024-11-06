@@ -45,7 +45,7 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
 
     // temp variables for while loop
     double alpha_denominator, omega_numerator, omega_denominator;
-    int iteration = 0, itermax = 100000;
+    int iteration = 0, itermax = 1000000;
     double neg_alpha, neg_omega;
     double one = 1.0;
     

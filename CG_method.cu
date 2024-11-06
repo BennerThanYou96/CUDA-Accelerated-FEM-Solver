@@ -32,17 +32,8 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
     
     // create function-specific cusparse descriptors
-    checkCusparseError(cusparseCreateDnVec(&vecP, // p_vector_desc becomes cuSparse descriptor name
-        bulkdata->matrix->dim,          // Length of result vector
-        p_vector,                       // Pointer to result vector memory (pre-allocated)
-        CUDA_R_64F),                    // Double-precision values
-        "p_vector descriptor fail");                    
-
-    checkCusparseError(cusparseCreateDnVec(&vec_MatA_P_desc, // p_vector_desc becomes cuSparse descriptor name
-        bulkdata->matrix->dim,          // Length of result vector
-        matA_p_vector,                  // Pointer to result vector memory (pre-allocated)
-        CUDA_R_64F),                    // Double-precision values
-        "matA_p_vector descriptor fail");
+    checkCusparseError(cusparseCreateDnVec(&vecP, bulkdata->matrix->dim, p_vector, CUDA_R_64F), "p_vector descriptor fail");                    
+    checkCusparseError(cusparseCreateDnVec(&vec_MatA_P_desc, bulkdata->matrix->dim, matA_p_vector, CUDA_R_64F), "matA_p_vector descriptor fail");
 
     // temp variables for while loop
     double alpha_numerator, alpha_denominator, beta_numerator, beta_denominator;
@@ -90,7 +81,6 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         // calculate p_k+1, requires two steps due to form p_k+1 = r_k+1 - beta*p_k
         cublasDscal(cublasHandle, vectorSize, &beta, p_vector, 1);
         cublasDaxpy(cublasHandle, vectorSize, &one, residualVector, 1, p_vector, 1); 
-
 
         iteration++; // count iterations to prevent endless loop
         if (iteration > itermax){ // exit failure if maxiterations met
