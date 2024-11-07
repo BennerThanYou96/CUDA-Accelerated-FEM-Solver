@@ -41,16 +41,18 @@ int main() {
     end = clock();
     printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
-    int dim = 3654243;
-    int nnz = 301144812;
     //print_mat_vec(bulkdata.matrix, bulkdata.vector); // print matrix and vector, for error check purposes only
 
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
     
-    double sparsity = (1 - ((double)bulkdata.matrix->nonzeros/((unsigned long int)bulkdata.matrix->dim * (unsigned long int)bulkdata.matrix->dim))) * 100;
-    printf("\nMatrix sparsity %.2f%%\n", sparsity); // determine sparsity. cuSparse library targets matrices with sparsity 70%-99%.
 
+    unsigned long long int dim = (unsigned long long int)bulkdata.matrix->dim;
+    unsigned long long int result = dim * dim;
+    double sparsity = (1.0 - ((double)bulkdata.matrix->nonzeros / (double)result)) * 100.0;
+    printf("\nMatrix sparsity %.5f%%\n", sparsity); // determine sparsity. cuSparse library targets matrices with sparsity 70%-99%.
+    
+    
     //Sort the COO matrix by row and column before converting to CSR
     printf("\nSorting matrix and converting to CSR\n\n");
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
