@@ -9,7 +9,7 @@
 #include "Preconditioned_BiCGSTAB_Method.h"
 #include "preconditioners.h" // used for COO sorting before CSR conversion
 #include "cuSOLVER_functions.h"
-//
+
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
@@ -112,7 +112,12 @@ int main() {
 
     //_______________ cuSOLVER _____________________
 
+    start = clock();
     cuSOLVER_cholesky(cusolverHandle, &bulkdata);
+    end = clock();
+    CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("cuSOLVER Cholesky completed in %lf seconds\n", CG_time);
+    
     // destroy handles and free memory
     cublasDestroy(cublasHandle);
     cusparseDestroy(cusparseHandle);
