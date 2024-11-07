@@ -7,13 +7,13 @@
 #define CUDA_BLOCK_SIZE 1024 // 1024 is max block size for a CUDA operation
 
 // Preconditioner kernels
-__global__ void diagonal_inverse_coo_kernel(int* in_row, int* in_col, double* in_value, double* out_value, int* out_row, int* out_col, int nonzeros);
-__global__ void SSOR_diagonal(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros);
-__global__ void SSOR_strict_lower(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros);
+__global__ void diagonal_inverse_coo_kernel(const int* in_row, const int* in_col, const double* in_value, double* out_value, int* out_row, int* out_col, const int nonzeros);
+__global__ void SSOR_diagonal(const int* in_row, const int* in_col, const double* in_value, int* out_row, int* out_col, double* out_value, const int nonzeros);
+__global__ void SSOR_strict_lower(const int* in_row, const int* in_col, const double* in_value, int* out_row, int* out_col, double* out_value, const int nonzeros);
 
 // Method kernels
-__global__ void scaledVectorAdd(double* s, const double* r, const double* p, double alpha, int vectorSize);
-__global__ void compute_p(double* p, const double* r, const double* v, double beta, double omega, int vectorSize);
+__global__ void scaledVectorAdd(double* s, const double* r, const double* p, const double alpha, const int vectorSize);
+__global__ void compute_p(double* p, const double* r, const double* v, const double beta, const double omega, const int vectorSize);
 
 // error check functions
 void checkCudaError(cudaError_t err, const char* msg);

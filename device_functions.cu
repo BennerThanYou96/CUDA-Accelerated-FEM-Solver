@@ -29,7 +29,7 @@ void resetGlobalCounter() {
     printf("Global device counter reset\n");
 }
 
-__global__ void diagonal_inverse_coo_kernel(int* in_row, int* in_col, double* in_value, double* out_value, int* out_row, int* out_col, int nonzeros) {
+__global__ void diagonal_inverse_coo_kernel(const int* in_row, const int* in_col, const double* in_value, double* out_value, int* out_row, int* out_col, const int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
     if (idx < nonzeros) { // Ensure we don't go out of bounds
@@ -43,7 +43,7 @@ __global__ void diagonal_inverse_coo_kernel(int* in_row, int* in_col, double* in
 }
 
 // extracts SSOR diagonal matrix
-__global__ void SSOR_diagonal(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros) {
+__global__ void SSOR_diagonal(const int* in_row, const int* in_col, const double* in_value, int* out_row, int* out_col, double* out_value, const int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
     if (idx < nonzeros) { // Ensure we don't go out of bounds of MatrixA nonzeros (values) array
@@ -58,7 +58,7 @@ __global__ void SSOR_diagonal(int* in_row, int* in_col, double* in_value, int* o
 }
 
 // extracts SSOR strict lower triangular matrix based off of diagonal entries
-__global__ void SSOR_strict_lower(int* in_row, int* in_col, double* in_value, int* out_row, int* out_col, double* out_value, int nonzeros) {
+__global__ void SSOR_strict_lower(const int* in_row, const int* in_col, const double* in_value, int* out_row, int* out_col, double* out_value, const int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
     if (idx < nonzeros) { // Ensure we don't go out of bounds of MatrixA nonzeros (values) array
@@ -73,7 +73,7 @@ __global__ void SSOR_strict_lower(int* in_row, int* in_col, double* in_value, in
 }
 
 // compute s = r + alpha*p scaled vector addition
-__global__ void scaledVectorAdd(double* s, const double* r, const double* p, double alpha, int vectorSize) {
+__global__ void scaledVectorAdd(double* s, const double* r, const double* p, const double alpha, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
         s[idx] = r[idx] + alpha * p[idx];
@@ -81,7 +81,7 @@ __global__ void scaledVectorAdd(double* s, const double* r, const double* p, dou
 }
 
 // compute p = r - beta * (p - omega*v) scaled vector addition
-__global__ void compute_p(double* p, const double* r, const double* v, double beta, double omega, int vectorSize) {
+__global__ void compute_p(double* p, const double* r, const double* v, const double beta, const double omega, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
        p[idx] = r[idx] - beta * (p[idx] - omega*v[idx]);

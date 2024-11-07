@@ -13,7 +13,8 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
-    double computedNorm, convergenceTolerance = 1e-9, b_norm; // Variable to hold the computed norm of the residual vector
+    double computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variable to hold the computed norm of the residual vector
+    int divergenceThreshold = 10; // used to exit diverging solution
     double* residualVector; // save a vector to the GPU to calculate residuals quickly with cublas
     double* matA_p_vector, * p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     double cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -114,12 +115,27 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         checkCublasError(cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm), "Norm calculation failed"); // handle, vector size, input vector, stride, output value (norm)
 
-        // Check convergence and break if threshold met
+        // Check convergence and break if threshold met, iterations exceeded, or divergence is detected
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nConvergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
             break; // break out of while loop
         }
+        if (iteration > itermax) { // exit failure if maxiterations met
+            printf("Max iterations of %d reached!", itermax);
+            exit(EXIT_FAILURE);
+        }
+        if (iteration == 0) { // set original norm for divergence criteria
+            originalNorm = computedNorm;
+        }
+        if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
+            printf("\nDiverging solution detected after %d iterations! Norm of %lf exceeds threshold of %d times original norm (%lf)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
+            exit(EXIT_FAILURE);
+        }
+        if (iteration % iteration_print == 0) {
+            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+        }
+
         start = clock();
         triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
         end = clock();
@@ -134,13 +150,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         cublasDaxpy(cublasHandle, vectorSize, &one, z_vector, 1, p_vector, 1);
 
         iteration++; // count iterations to prevent endless loop
-        if (iteration > itermax) { // exit failure if maxiterations met
-            printf("Max iterations of %d reached!", itermax);
-            exit(EXIT_FAILURE);
-        }
-        if (iteration % iteration_print == 0) {
-            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
-        }
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");

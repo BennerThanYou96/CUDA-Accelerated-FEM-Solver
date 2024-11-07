@@ -39,7 +39,7 @@ cusparseMatDescr_t createMatrixDescriptor() {
     cusparseMatDescr_t descrA;
 
     // Create the matrix descriptor
-    cusparseCreateMatDescr(&descrA);
+    cusparseCreateMatDescr(&descrA); 
 
     // Set the matrix type to symmetric, as Cholesky factorization assumes a symmetric matrix
     cusparseSetMatType(descrA, CUSPARSE_MATRIX_TYPE_GENERAL); // using CUSPARSE_MATRIX_TYPE_SYMMETRIC doesn't work, cholesky solve only supports general type
@@ -62,7 +62,7 @@ void cuSOLVER_cholesky(cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
     int vectorSize = bulkdata->matrix->dim;
     double convergence_tolerance = 1e-9;
 
-    printf("BEGINNING");
+    printf("Beginning Cholesky solve\n");
     // Solve Ax = b using Cholesky
     checkCusolverError(cusolverSpDcsrlsvchol(cusolverHandle,
         vectorSize,
@@ -76,7 +76,7 @@ void cuSOLVER_cholesky(cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
         3, // 0 Doesn't work! 1 and 2 both take approximately three times longer
         bulkdata->d_xvec,
         &singularity), "Cholesky solve failed");
-    printf("Finished");
+    printf("Cholesky solve completed\n\n");
 
     if (singularity != -1) {
         printf("WARNING: The matrix is singular at row %d", singularity);

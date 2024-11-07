@@ -12,10 +12,12 @@
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
+char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/mat_free_free.coo";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/b_free_free.b";
 
 int main() {
     clock_t start, end; // timer variables
@@ -84,11 +86,11 @@ int main() {
     //SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
 
-    //start = clock();
-    //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
-    //end = clock();
-    //bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    //printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);
+    start = clock();
+    BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
+    end = clock();
+    bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);
 
     //start = clock();
     //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
@@ -112,11 +114,15 @@ int main() {
 
     //_______________ cuSOLVER _____________________
 
-    start = clock();
-    cuSOLVER_cholesky(cusolverHandle, &bulkdata);
-    end = clock();
-    CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("cuSOLVER Cholesky completed in %lf seconds\n", CG_time);
+    //start = clock();
+    //cuSOLVER_cholesky(cusolverHandle, &bulkdata);
+    //end = clock();
+    //CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    //printf("cuSOLVER Cholesky completed in %lf seconds\n", CG_time);
+    //printf("\fResult vector looks like:\n");
+    //for (int i = 0; i < bulkdata.matrix->dim; i++) {
+    //    printf("%lf\n", bulkdata.host_result_vector[i]);
+    //}
     
     // destroy handles and free memory
     cublasDestroy(cublasHandle);
