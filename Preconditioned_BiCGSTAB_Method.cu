@@ -12,7 +12,8 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
-    double computedNorm, convergenceTolerance = 1e-9, b_norm; // Variables to hold the computed norm of the residual vector
+    double computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
+    int divergenceThreshold = 10; // used to exit diverging solution
     double* residualVector, * r_hat_vector; // save a vector to the GPU to calculate residuals quickly with cublas, and r_hat which is constant vector copy of r0 = b
     double* v_vector, * p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     double cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -165,8 +166,21 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
             printf("Residual convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
             // copy result from device to host
             checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
-
             break; // break out of while loop
+        }
+        if (iteration > itermax) { // exit failure if maxiterations met
+            printf("Max iterations of %d reached!", itermax);
+            exit(EXIT_FAILURE);
+        }
+        if (iteration == 0) { // set original norm for divergence criteria
+            originalNorm = computedNorm;
+        }
+        if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
+            printf("\nDiverging solution detected after %d iterations! Norm of %lf exceeds threshold of %d times original norm (%lf)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
+            exit(EXIT_FAILURE);
+        }
+        if (iteration % iteration_print == 0) {
+            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
         }
         // step 14
         beta = (alpha / omega) * (rho_plus_one / rho);
@@ -175,13 +189,6 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
         compute_p <<< gridSize, blockSize >>> (p_vector, residualVector, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)
         
         iteration++; // count iterations to prevent endless loop
-        if (iteration == itermax) { // exit failure if maxiterations met
-            printf("\nMax iterations of %d reached!\n", iteration);
-            exit(EXIT_FAILURE);
-        }
-        if (iteration % iteration_print == 0) {
-            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
-        }
     }
 
     // destroy handles and free memory

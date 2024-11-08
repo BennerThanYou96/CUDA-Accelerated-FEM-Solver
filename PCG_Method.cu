@@ -72,13 +72,14 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
 
     create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, b_forward, spSVbackward, bufferSize_backward, b_backward, matL, vecRes, vecTempA, vecZ);
 
-    clock_t start, end; // timer variables
-    double totalTime = 0;
+    //clock_t start, end; // timer variables
+    //double totalTime = 0;
 
-    start = clock();
+    //start = clock();
     triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z = r for z with forward backwards solve
-    end = clock();
-    totalTime += (double)(end - start) / CLOCKS_PER_SEC;
+    //cudaDeviceSynchronize();
+    //end = clock();
+    //totalTime += (double)(end - start) / CLOCKS_PER_SEC;
 
     checkCudaError(cudaMemcpy(p_vector, z_vector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector");
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // intermediate variable, initialize to 0 for first call
@@ -136,10 +137,11 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
         }
 
-        start = clock();
+        //start = clock();
         triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
-        end = clock();
-        totalTime+=(double)(end - start) / CLOCKS_PER_SEC;
+        //cudaDeviceSynchronize();
+        //end = clock();
+        //totalTime += (double)(end - start) / CLOCKS_PER_SEC;
 
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
