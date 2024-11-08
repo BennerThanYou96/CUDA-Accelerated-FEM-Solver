@@ -192,7 +192,7 @@ MatrixEntry* read_coo_matrix(const char* filename, MatrixEntry* matrix) {
 
     matrix->strict_lower_nnz = strict_lower_mat_count; // pass number of lower matrix nonzeros into struct to account for non-symmetry through numerical errors
 
-    // check for symmetry and missing values
+    // check for symmetry, extra value, and missing values
     if (count != nonzeros) {
         printf("\nError: The number of non-zero elements parsed (%d) does not match the expected count (%d)\n", count, nonzeros);
         exit(EXIT_FAILURE);

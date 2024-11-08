@@ -84,66 +84,23 @@ __global__ void scaledVectorAdd(double* s, const double* r, const double* p, con
 __global__ void compute_p(double* p, const double* r, const double* v, const double beta, const double omega, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
-       p[idx] = r[idx] - beta * (p[idx] - omega*v[idx]);
+       p[idx] = r[idx] + beta * (p[idx] - omega*v[idx]);
     }
 }
 
 // Function to solve L_mat * x = t
-void solveSparseTriangularSystem(cusparseHandle_t cusparseHandle,
-    cusparseConstSpMatDescr_t L_mat, // Sparse triangular matrix (CSR format)
-    cusparseDnVecDescr_t vecX, // Dense vector for solution
-    cusparseDnVecDescr_t vecT) {  // Dense vector for known right-hand side
-              
+void solveSparseTriangularSystem(cusparseHandle_t cusparseHandle, cusparseConstSpMatDescr_t L_mat, cusparseDnVecDescr_t vecKS, cusparseDnVecDescr_t vecS, cusparseSpSVDescr_t spSVDescr) {
     double alpha = 1.0;
 
-    void* buffer = nullptr;
-    size_t bufferSize = 0;
-
-    // Forward solve: L * a = r
-    // Step 1: Create SpSV descriptor
-    cusparseSpSVDescr_t spSVDescr = NULL;
-    cusparseSpSV_createDescr(&spSVDescr);
-
-    // Step 2: Query buffer size for forward solve (L * a = r)
-    checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle,
-        CUSPARSE_OPERATION_NON_TRANSPOSE,  // opA
-        &alpha,
-        L_mat, // matrix L
-        vecT, // vector T
-        vecX, // vector a (output)
-        CUDA_R_64F,  // Use the appropriate data type (double precision in this case)
-        CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr,
-        &bufferSize), "cuSparse Buffer Error");
-
-    // Step 3: Allocate memory for buffer
-    cudaMalloc(&buffer, bufferSize);
-
-    // Step 4: Perform analysis for forward solve
-    checkCusparseError(cusparseSpSV_analysis(cusparseHandle,
-        CUSPARSE_OPERATION_NON_TRANSPOSE,
-        &alpha,
-        L_mat,
-        vecT,
-        vecX,
-        CUDA_R_64F,
-        CUSPARSE_SPSV_ALG_DEFAULT,
-        spSVDescr,
-        buffer), "cuSparse Analysis Error");
-
-    // Step 5: Solve L * a = r (forward solve)
     checkCusparseError(cusparseSpSV_solve(cusparseHandle,
         CUSPARSE_OPERATION_NON_TRANSPOSE,
         &alpha,
         L_mat,
-        vecT,
-        vecX,
+        vecS,
+        vecKS,
         CUDA_R_64F,
         CUSPARSE_SPSV_ALG_DEFAULT,
         spSVDescr), "Cusparse Solve Error");
-
-    // Clean up: free buffer and destroy the descriptor
-    cudaFree(buffer);
 }
 
 void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cusparseSpSVDescr_t spSVforward, size_t bufferSize_forward, void* b_forward, cusparseSpSVDescr_t spSVbackward,
@@ -153,8 +110,8 @@ void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cuspar
     checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle,
         CUSPARSE_OPERATION_NON_TRANSPOSE,  // opA
         &alpha,
-        matL, // matrix A
-        vecRes, // vector r
+        matL, 
+        vecRes, // vector r (input)
         vecTempA, // vector a (output)
         CUDA_R_64F,  // Use the appropriate data type (double precision in this case)
         CUSPARSE_SPSV_ALG_DEFAULT,
@@ -166,8 +123,8 @@ void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cuspar
         CUSPARSE_OPERATION_NON_TRANSPOSE,
         &alpha,
         matL,
-        vecTempA,
         vecRes,
+        vecTempA,
         CUDA_R_64F,
         CUSPARSE_SPSV_ALG_DEFAULT,
         spSVforward,
@@ -176,9 +133,9 @@ void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cuspar
     checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle,
         CUSPARSE_OPERATION_TRANSPOSE,  // opA
         &alpha,
-        matL, // matrix A
-        vecZ, // vector z
-        vecTempA, // vector a (output)
+        matL,
+        vecTempA, // vector a (input)
+        vecZ, // vector z (output)
         CUDA_R_64F,  // Use the appropriate data type (double precision in this case)
         CUSPARSE_SPSV_ALG_DEFAULT,
         spSVbackward,

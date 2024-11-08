@@ -97,6 +97,7 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
         // step 11
         cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronize call
         // Check convergence and break if threshold met, part of step 10
+        
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nResidual convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
@@ -122,10 +123,7 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
         rho = rho_plus_one; // update rho for next iteration
         // step 13
         compute_p <<< gridSize, blockSize >>> (p_vector, residualVector, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)
-
         iteration++; // count iterations to prevent endless loop
-        printf("%lf %lf %lf\n", alpha, beta, rho);
-        //printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
     }
     
     // destroy handles and free memory

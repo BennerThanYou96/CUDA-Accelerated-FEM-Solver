@@ -94,13 +94,23 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
-    size_t bufferSize_forward = 0, bufferSize_backward = 0;
-    void* b_forward = nullptr, * b_backward = nullptr;
-    cusparseSpSVDescr_t spSVforward = NULL, spSVbackward = NULL;
+    size_t bufferSize_forward = 0, bufferSize_backward = 0, buffersize_triangular = 0;
+    void *b_forward = nullptr, *b_backward = nullptr, *b_triangular = nullptr;
+    cusparseSpSVDescr_t spSVforward = NULL, spSVbackward = NULL, spSVtriangular = NULL;
     cusparseSpSV_createDescr(&spSVforward);
     cusparseSpSV_createDescr(&spSVbackward);
+    cusparseSpSV_createDescr(&spSVtriangular);
 
     create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, b_forward, spSVbackward, bufferSize_backward, b_backward, matL, vecRes, vecTempA, vecZ);
+
+    // create buffer and analysis for triangular solve function
+    checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &one, matL, vecS, vecKS, CUDA_R_64F, CUSPARSE_SPSV_ALG_DEFAULT, spSVtriangular, &bufferSize), "cuSparse Buffer Error");
+
+    // allocate memory for buffer
+    cudaMalloc(&b_triangular, bufferSize);
+
+    // perform analysis for triangular solve
+    checkCusparseError(cusparseSpSV_analysis(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &one, matL, vecS, vecKS, CUDA_R_64F, CUSPARSE_SPSV_ALG_DEFAULT, spSVtriangular, b_triangular), "cuSparse Analysis Error");
 
     cublasDnrm2(cublasHandle, bulkdata->matrix->dim, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
@@ -133,8 +143,8 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
         // step 8
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecZ, &cs_beta, vecT, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*z mat-vec multiplication failed"); // t = A*z
         // step 9
-        solveSparseTriangularSystem(cusparseHandle, matL, vecKS, vecS); // K * x = s
-        solveSparseTriangularSystem(cusparseHandle, matL, vecKT, vecT); // K * x = t
+        solveSparseTriangularSystem(cusparseHandle, matL, vecKS, vecS, spSVtriangular); // K * x = s
+        solveSparseTriangularSystem(cusparseHandle, matL, vecKT, vecT, spSVtriangular); // K * x = t
         cublasDdot(cublasHandle, vectorSize, kt_vector, 1, ks_vector, 1, &omega_numerator); // defines omega denominator
         cublasDdot(cublasHandle, vectorSize, kt_vector, 1, kt_vector, 1, &omega_denominator); // defines omega denominator
         cudaDeviceSynchronize();
@@ -172,7 +182,6 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
         }
-        //printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
     }
 
     // destroy handles and free memory
@@ -194,8 +203,10 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     cudaFree(dBuffer);
     cudaFree(b_forward);
     cudaFree(b_backward);
+    cudaFree(b_triangular);
     cusparseSpSV_destroyDescr(spSVforward);
     cusparseSpSV_destroyDescr(spSVbackward);
+    cusparseSpSV_destroyDescr(spSVtriangular);
 
     cudaFree(residualVector);
     cudaFree(p_vector);

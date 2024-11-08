@@ -97,9 +97,9 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
 
 
-    /*double* temp = (double*)malloc(3 * sizeof(double));
-    cudaMemcpy(temp, bulkdata->d_bvector, (3) * sizeof(double), cudaMemcpyDeviceToHost);
-    for (int i = 0; i < 3; i++) {
+    /*double* temp = (double*)malloc(vectorSize * sizeof(double));
+    cudaMemcpy(temp, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToHost);
+    for (int i = 0; i < vectorSize; i++) {
         printf("%lf\n", temp[i]);
     }
     exit(EXIT_FAILURE);*/
