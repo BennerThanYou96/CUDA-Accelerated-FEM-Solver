@@ -13,7 +13,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     void* dBuffer = NULL;
 
     double computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
-    int divergenceThreshold = 10; // used to exit diverging solution
+    int divergenceThreshold = 100; // used to exit diverging solution
     double* residualVector, * r_hat_vector; // save a vector to the GPU to calculate residuals quickly with cublas, and r_hat which is constant vector copy of r0 = b
     double* v_vector, * p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     double cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -39,7 +39,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     case JACOBI:
         printf("\nInitializing Jacobi Preconditioner\n");
         jacobi_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
-        iteration_print = 100;
+        iteration_print = 1000;
         break;
     case SSOR:
         // preconMatrixC is actually the matrix (D+L)*sqrt(D^-1) for the SSOR preconditioner
@@ -91,7 +91,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     double neg_alpha, neg_omega;
     double one = 1.0;
 
-    // CUDA configuration parameters
+    // CUDA kernel configuration parameters
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
@@ -102,7 +102,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     cusparseSpSV_createDescr(&spSVbackward);
     cusparseSpSV_createDescr(&spSVtriangular);
 
-    create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, b_forward, spSVbackward, bufferSize_backward, b_backward, matL, vecRes, vecTempA, vecZ);
+    create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, &b_forward, spSVbackward, bufferSize_backward, &b_backward, matL, vecRes, vecTempA, vecZ);
 
     // create buffer and analysis for triangular solve function
     checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &one, matL, vecS, vecKS, CUDA_R_64F, CUSPARSE_SPSV_ALG_DEFAULT, spSVtriangular, &bufferSize), "cuSparse Buffer Error");
@@ -118,7 +118,14 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
 
     while (1) {
         // step 1
-        triangular_solve(cusparseHandle, matL, vecY, vecP, vecTempA, spSVforward, spSVbackward); // solve M*y = r for y with forward backwards solve, M = L*L^T
+        switch (preconType) {
+        case JACOBI:
+            Jacobi_Solve <<< gridSize, blockSize >>> (y_vector, L_matrix->d_matC_value, p_vector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
+            break;
+        case SSOR:
+            triangular_solve(cusparseHandle, matL, vecY, vecP, vecTempA, spSVforward, spSVbackward); // solve M*y = r for y with forward backwards solve, M = L*L^T
+            break;
+        }
         // step 2
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecY, &cs_beta, vecV, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*p mat-vec multiplication failed"); // v = A * y
         // step 3
@@ -140,7 +147,14 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
             break; // break out of while loop
         }
         // step 7
-        triangular_solve(cusparseHandle, matL, vecZ, vecS, vecTempA, spSVforward, spSVbackward); // solve M*z = s for y with forward backwards solve, M = L*L^T
+        switch (preconType) {
+        case JACOBI:
+            Jacobi_Solve <<< gridSize, blockSize >>> (z_vector, L_matrix->d_matC_value, s_vector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
+            break;
+        case SSOR:
+            triangular_solve(cusparseHandle, matL, vecZ, vecS, vecTempA, spSVforward, spSVbackward); // solve M*z = s for y with forward backwards solve, M = L*L^T
+            break;
+        }
         // step 8
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecZ, &cs_beta, vecT, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*z mat-vec multiplication failed"); // t = A*z
         // step 9

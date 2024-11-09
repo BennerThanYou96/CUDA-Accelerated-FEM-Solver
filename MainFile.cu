@@ -12,10 +12,10 @@
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/mat_free_free.coo";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/b_free_free.b";
 
@@ -56,19 +56,37 @@ int main() {
     
     
     //Sort the COO matrix by row and column before converting to CSR
-    printf("\nSorting matrix and converting to CSR\n\n");
+    printf("\nSorting matrix and converting to CSR\n");
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
+    printf("\nCSR conversion complete\n\n");
 
     //_______________ CUDA _____________________
     double CG_time = 0, JACOBIPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
     int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
 
+    start = clock();
+    CG_method(cusparseHandle, cublasHandle, &bulkdata);
+    end = clock();
+    CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("CG Method completed in %lf seconds\n", CG_time);
+
+    //printf("\fResult vector looks like:\n");
+    //for (int i = 0; i < bulkdata.matrix->dim; i++) {
+    //    printf("%lf\n", bulkdata.host_result_vector[i]);
+    //}
+
+    start = clock();
+    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    end = clock();
+    JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
+
     //start = clock();
-    //CG_method(cusparseHandle, cublasHandle, &bulkdata);
+    //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     //end = clock();
-    //CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    //printf("CG Method completed in %lf seconds\n", CG_time);
+    //SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    //printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
 
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
@@ -76,25 +94,13 @@ int main() {
     //}
 
     //start = clock();
-    //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
     //end = clock();
-    //JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    //printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
-
-    start = clock();
-    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
-    end = clock();
-    SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
-
-    /*start = clock();
-    BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
-    end = clock();
-    bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);*/
+    //bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    //printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);
 
     //start = clock();
-    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
     //end = clock();
     //JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", JACOBIbicgstab_time);
@@ -120,6 +126,7 @@ int main() {
     //end = clock();
     //CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("cuSOLVER Cholesky completed in %lf seconds\n", CG_time);
+
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);

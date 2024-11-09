@@ -34,19 +34,19 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
 
     switch (preconType) { // select preconditioner
-    case JACOBI:
-        printf("\nInitializing Jacobi Preconditioner\n");
-        jacobi_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
-        iteration_print = 1000;
-        break;
-    case SSOR:
-        printf("\nInitializing SSOR Preconditioner\n");
-        SSOR_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL); // preconMatrixC is actually the matrix (D+L)*sqrt(D^-1) for the SSOR preconditioner
-        iteration_print = 50;
-        break;
-    default:
-        printf("\nUnknown Preconditioner\n");
-        exit(EXIT_FAILURE);
+        case JACOBI:
+            printf("\nInitializing Jacobi Preconditioner\n");
+            jacobi_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
+            iteration_print = 1000;
+            break;
+        case SSOR:
+            printf("\nInitializing SSOR Preconditioner\n");
+            SSOR_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL); // preconMatrixC is actually the matrix (D+L)*sqrt(D^-1) for the SSOR preconditioner
+            iteration_print = 50;
+            break;
+        default:
+            printf("\nUnknown Preconditioner\n");
+            exit(EXIT_FAILURE);
     }
     cudaDeviceSynchronize();
 
@@ -72,14 +72,18 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
 
     create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, b_forward, spSVbackward, bufferSize_backward, b_backward, matL, vecRes, vecTempA, vecZ);
 
-    //clock_t start, end; // timer variables
-    //double totalTime = 0;
+    // CUDA kernel configuration parameters
+    dim3 blockSize(CUDA_BLOCK_SIZE);
+    dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
-    //start = clock();
-    triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z = r for z with forward backwards solve
-    //cudaDeviceSynchronize();
-    //end = clock();
-    //totalTime += (double)(end - start) / CLOCKS_PER_SEC;
+    switch (preconType) {
+    case JACOBI:
+        Jacobi_Solve << < gridSize, blockSize >> > (z_vector, L_matrix->d_matC_value, residualVector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
+        break;
+    case SSOR:
+        triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
+        break;
+    }
 
     checkCudaError(cudaMemcpy(p_vector, z_vector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector");
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // intermediate variable, initialize to 0 for first call
@@ -137,8 +141,16 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
         }
 
+        switch (preconType) {
+        case JACOBI:
+            Jacobi_Solve <<< gridSize, blockSize >>> (z_vector, L_matrix->d_matC_value, residualVector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
+            break;
+        case SSOR:
+            triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
+            break;
+        }
         //start = clock();
-        triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
+        //triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
         //cudaDeviceSynchronize();
         //end = clock();
         //totalTime += (double)(end - start) / CLOCKS_PER_SEC;
@@ -194,5 +206,5 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     // as we might need it elsewhere. Check other methods to determine if preconmatrix will be of same format as with PCG.
 
     printf("\n------end PCG method------\n");
-    printf("TIME IN FORWARDS-BACKWARDS SOLVE: %lf\n", totalTime);
+    //printf("TIME IN FORWARDS-BACKWARDS SOLVE: %lf\n", totalTime);
 }

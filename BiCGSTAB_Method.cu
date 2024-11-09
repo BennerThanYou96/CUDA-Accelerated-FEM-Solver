@@ -9,7 +9,7 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
     void* dBuffer = NULL;
 
     double computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
-    int divergenceThreshold = 10; // used to exit diverging solution
+    int divergenceThreshold = 100; // used to exit diverging solution
     double* residualVector, *r_hat_vector; // save a vector to the GPU to calculate residuals quickly with cublas, and r_hat which is constant vector copy of r0 = b
     double* v_vector, *p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     double cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -50,7 +50,7 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
     double neg_alpha, neg_omega;
     double one = 1.0;
     
-    // CUDA configuration parameters
+    // CUDA kernel configuration parameters
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 

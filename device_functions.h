@@ -14,6 +14,7 @@ __global__ void SSOR_strict_lower(const int* in_row, const int* in_col, const do
 // Method kernels
 __global__ void scaledVectorAdd(double* s, const double* r, const double* p, const double alpha, const int vectorSize);
 __global__ void compute_p(double* p, const double* r, const double* v, const double beta, const double omega, const int vectorSize);
+__global__ void Jacobi_Solve(double* z, const double* jacobi_values, const double* r, const int vectorSize);
 
 // error check functions
 void checkCudaError(cudaError_t err, const char* msg);
