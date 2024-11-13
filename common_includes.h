@@ -4,7 +4,6 @@
 #include <cuda_runtime.h>
 #include <cusparse.h> // CUDA sparse matrix functions
 #include <device_launch_parameters.h> // not necessary but removes red underline from blockID, blockDim, threadIdx
-#include <iostream>
 #include <stdlib.h> // malloc, calloc, and free
 #include <cublas_v2.h> // basic linear algebra functions
 
