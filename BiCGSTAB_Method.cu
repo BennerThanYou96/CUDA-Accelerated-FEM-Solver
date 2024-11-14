@@ -116,7 +116,11 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
             exit(EXIT_FAILURE);
         }
         if (iteration % iteration_print == 0) {
-            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+            printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+        }
+        if (isnan(computedNorm)) {
+            printf("Error: Norm is NaN!\n");
+            exit(EXIT_FAILURE);
         }
         // step 12
         beta = (rho_plus_one / rho) * (alpha / omega);

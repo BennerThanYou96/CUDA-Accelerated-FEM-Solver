@@ -78,7 +78,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
 
     switch (preconType) {
     case JACOBI:
-        Jacobi_Solve << < gridSize, blockSize >> > (z_vector, L_matrix->d_matC_value, residualVector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
+        Jacobi_Solve <<< gridSize, blockSize >>> (z_vector, L_matrix->d_matC_value, residualVector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
         break;
     case SSOR:
         triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
@@ -138,7 +138,11 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             exit(EXIT_FAILURE);
         }
         if (iteration % iteration_print == 0) {
-            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+            printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+        }
+        if (isnan(computedNorm)) {
+            printf("Error: Norm is NaN!\n");
+            exit(EXIT_FAILURE);
         }
 
         switch (preconType) {
@@ -149,6 +153,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
             break;
         }
+
         //start = clock();
         //triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
         //cudaDeviceSynchronize();

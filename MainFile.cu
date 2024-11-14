@@ -12,12 +12,20 @@
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
+
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/mat_free_free.coo";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/b_free_free.b";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Structural/Set_1/mat_free_free.coo";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Structural/Set_1/b_free_free.b";
+////
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_1/Set_1/mat_free_free.coo";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_1/Set_1/b_free_free.b";
+char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/mat_free_free.coo";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/b_free_free.b";
 
 int main() {
     clock_t start, end; // timer variables
@@ -65,33 +73,28 @@ int main() {
     double CG_time = 0, JACOBIPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
     int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
 
-    start = clock();
-    CG_method(cusparseHandle, cublasHandle, &bulkdata);
-    end = clock();
-    CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("CG Method completed in %lf seconds\n", CG_time);
+    //start = clock();
+    //CG_method(cusparseHandle, cublasHandle, &bulkdata);
+    //end = clock();
+    //CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    //printf("CG Method completed in %lf seconds\n", CG_time);
 
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < bulkdata.matrix->dim; i++) {
     //    printf("%lf\n", bulkdata.host_result_vector[i]);
     //}
 
-    start = clock();
-    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
-    end = clock();
-    JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
+    //start = clock();
+    //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //end = clock();
+    //JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    //printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
 
     //start = clock();
     //PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     //end = clock();
     //SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
-
-    //printf("\fResult vector looks like:\n");
-    //for (int i = 0; i < bulkdata.matrix->dim; i++) {
-    //    printf("%lf\n", bulkdata.host_result_vector[i]);
-    //}
 
     //start = clock();
     //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
@@ -105,11 +108,11 @@ int main() {
     //JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", JACOBIbicgstab_time);
 
-    //start = clock();
-    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
-    //end = clock();
-    //SSORbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    //printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", SSORbicgstab_time);
+    start = clock();
+    Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    end = clock();
+    SSORbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", SSORbicgstab_time);
 
     //printf("\nCG: %lf seconds   %d iterations\n", CG_time, CGiter);
     //printf("Jacobi PCG: %lf seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter);

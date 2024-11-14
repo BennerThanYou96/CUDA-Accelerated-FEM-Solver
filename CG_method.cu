@@ -86,7 +86,11 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
             exit(EXIT_FAILURE);
         }
         if (iteration % iteration_print == 0) {
-            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+            printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+        }
+        if (isnan(computedNorm)) {
+            printf("Error: Norm is NaN!\n");
+            exit(EXIT_FAILURE);
         }
 
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1

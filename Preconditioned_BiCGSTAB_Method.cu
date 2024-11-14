@@ -115,7 +115,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
 
     cublasDnrm2(cublasHandle, bulkdata->matrix->dim, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
-
+    double alpha_last = 0;
     while (1) {
         // step 1
         switch (preconType) {
@@ -194,7 +194,11 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
             exit(EXIT_FAILURE);
         }
         if (iteration % iteration_print == 0) {
-            printf("Iteration: %d   Norm: %lf\n", iteration, computedNorm);
+            printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+        }
+        if (isnan(computedNorm)) {
+            printf("Error: Norm is NaN!\n");
+            exit(EXIT_FAILURE);
         }
         // step 14
         beta = (alpha / omega) * (rho_plus_one / rho);
