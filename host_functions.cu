@@ -57,6 +57,8 @@ void freeFEAdataStruct(FEAData* bulkdata) {
     cudaFree(bulkdata->d_mat_value);
     cudaFree(bulkdata->d_bvector);
     cudaFree(bulkdata->device_result_vector);
+    cudaFree(bulkdata->d_xvec);
+    cudaFree(bulkdata->device_csrRowOffsets);
 
     free(bulkdata->matrix->row);
     free(bulkdata->matrix->col);
