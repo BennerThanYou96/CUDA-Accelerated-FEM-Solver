@@ -19,6 +19,7 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
     double* h_vector; // used as intermediate variable in BiCGSTAB method
     int iteration_print = 1000;
 
+    printf("\n------begin BiCGSTAB method------\n");
     // create matrix and buffer cusparse descriptors
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
 
@@ -54,7 +55,7 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
-    printf("\n------begin BiCGSTAB method------\n");
+    printGPUMemoryUsage();
 
     cublasDnrm2(cublasHandle, bulkdata->matrix->dim, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
@@ -136,12 +137,19 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
     cusparseDestroyDnVec(vecoutput);
     cusparseDestroyDnVec(vecP);
     cusparseDestroyDnVec(vecV);
+    cusparseDestroyDnVec(vecT);
+    cusparseDestroyDnVec(vecS);
 
     if (dBuffer) {
         cudaFree(dBuffer);       // Free temporary buffer
     }
+
     cudaFree(residualVector);
     cudaFree(p_vector);
     cudaFree(v_vector);
+    cudaFree(s_vector);
+    cudaFree(t_vector);
+    cudaFree(h_vector);
+
 	printf("\n------end BiCGSTAB method------\n");
 }

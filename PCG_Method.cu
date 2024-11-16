@@ -96,6 +96,8 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     double neg_alpha;
     double one = 1.0;
 
+    printGPUMemoryUsage();
+
     cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
 
     while (1) {
@@ -192,6 +194,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     cusparseSpSV_destroyDescr(spSVbackward);
 
     cudaFree(residualVector);
+    cudaFree(a_vector);
     cudaFree(p_vector);
     cudaFree(matA_p_vector);
     cudaFree(z_vector);

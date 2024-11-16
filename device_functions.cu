@@ -270,3 +270,14 @@ void initialize_cusparse_descriptors(FEAData* bulkdata, cusparseHandle_t handle,
         cudaMalloc(dBuffer, *bufferSize);
     }
 }
+
+void printGPUMemoryUsage() {
+    size_t freeMem, totalMem;
+    cudaMemGetInfo(&freeMem, &totalMem);
+
+    size_t usedMem = totalMem - freeMem;
+    printf("\nGPU Memory Usage:\n");
+    printf("  Total Memory: %.2f MB\n", totalMem / (1024.0 * 1024.0));
+    printf("  Free Memory: %.2f MB\n", freeMem / (1024.0 * 1024.0));
+    printf("  Used Memory: %.2f MB\n\n", usedMem / (1024.0 * 1024.0));
+}

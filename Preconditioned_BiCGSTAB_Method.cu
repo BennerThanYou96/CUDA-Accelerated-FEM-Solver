@@ -113,9 +113,11 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     // perform analysis for triangular solve
     checkCusparseError(cusparseSpSV_analysis(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &one, matL, vecS, vecKS, CUDA_R_64F, CUSPARSE_SPSV_ALG_DEFAULT, spSVtriangular, b_triangular), "cuSparse Analysis Error");
 
+    printGPUMemoryUsage();
+
     cublasDnrm2(cublasHandle, bulkdata->matrix->dim, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
-    double alpha_last = 0;
+
     while (1) {
         // step 1
         switch (preconType) {
@@ -234,8 +236,17 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     cusparseSpSV_destroyDescr(spSVtriangular);
 
     cudaFree(residualVector);
+    cudaFree(r_hat_vector);
     cudaFree(p_vector);
     cudaFree(v_vector);
+    cudaFree(s_vector);
+    cudaFree(h_vector);
+    cudaFree(y_vector);
+    cudaFree(z_vector);
+    cudaFree(t_vector);
+    cudaFree(a_vector);
+    cudaFree(ks_vector);
+    cudaFree(kt_vector);
 
     cudaFree(L_matrix->d_matC_value);
     cudaFree(L_matrix->d_matC_row);

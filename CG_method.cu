@@ -18,6 +18,7 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     int vectorSize = bulkdata->matrix->dim; // save size of vector for fucntions. Comes up often.
     int iteration_print = 1000;
 
+    printf("\n------begin CG method------\n");
     // create matrix and buffer cusparse descriptors
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
 
@@ -42,10 +43,9 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     double neg_alpha; // used for residual calculation
     double one = 1.0; // used for p_k+1 calculation
 
-    // calculate norm of b-vector, never changes
-    cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // handle, vector size, input vector, stride, output value (b_norm)
-
-    printf("\n------begin CG method------\n");
+    printGPUMemoryUsage();
+    
+    cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes
 
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r

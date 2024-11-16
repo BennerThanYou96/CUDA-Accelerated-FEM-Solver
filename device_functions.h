@@ -34,5 +34,6 @@ void gpu_memset(FEAData* bulkdata); // allocate gpu memory for standard matrix A
 void preconditioner_matrix_malloc(PreconMatrixData* preconMatrixC); // allocate memory, but not yet setting values in preperation for C-matrix creation
 void initialize_cusparse_descriptors(FEAData* bulkdata, cusparseHandle_t handle, cusparseSpMatDescr_t* matA, cusparseDnVecDescr_t* vecX,
     cusparseDnVecDescr_t* vecY, double alpha, double beta, void** dBuffer, size_t* bufferSize);
+void printGPUMemoryUsage();
 
 #endif
