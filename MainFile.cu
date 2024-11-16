@@ -12,10 +12,10 @@
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/mat_free_free.coo";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/b_free_free.b";
@@ -37,6 +37,8 @@ int main() {
     cusolverSpCreate(&cusolverHandle);
 
     printDeviceInfo(); // print CUDA device info
+    printf("Initial device memory state:");
+    printGPUMemoryUsage();
 
     FEAData bulkdata; // store all data in a single struct to pass into functions later on
     bulkdata.matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // Allocate matrix struct memory
@@ -96,17 +98,17 @@ int main() {
     //SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
 
-    start = clock();
-    BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
-    end = clock();
-    bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);
+    //start = clock();
+    //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
+    //end = clock();
+    //bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    //printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);
 
-    start = clock();
-    Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
-    end = clock();
-    JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", JACOBIbicgstab_time);
+    //start = clock();
+    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //end = clock();
+    //JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    //printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", JACOBIbicgstab_time);
 
     //start = clock();
     //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
