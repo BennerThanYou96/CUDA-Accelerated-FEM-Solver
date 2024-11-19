@@ -199,7 +199,7 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
             printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
         }
         if (isnan(computedNorm)) {
-            printf("Error: Norm is NaN!\n");
+            printf("Error: Norm is NaN! Iteration: %d\n", iteration);
             exit(EXIT_FAILURE);
         }
         // step 14

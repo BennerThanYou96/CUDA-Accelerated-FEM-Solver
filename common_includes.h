@@ -6,6 +6,7 @@
 #include <device_launch_parameters.h> // not necessary but removes red underline from blockID, blockDim, threadIdx
 #include <stdlib.h> // malloc, calloc, and free
 #include <cublas_v2.h> // basic linear algebra functions
+#include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
 
 typedef struct { // Sparse matrix struct
     int* row;

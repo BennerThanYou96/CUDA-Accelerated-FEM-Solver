@@ -1,4 +1,5 @@
 #include "cuSOLVER_functions.h"
+#include "device_functions.h"
 
 void checkCusolverError(cusolverStatus_t err, const char* msg) {
     if (err != CUSOLVER_STATUS_SUCCESS) {
@@ -84,4 +85,120 @@ void cuSOLVER_cholesky(cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
 
     // Copy result back to host
     cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, vectorSize * sizeof(double), cudaMemcpyDeviceToHost);
+}
+
+__global__ void reorderColumnIndicesKernel(int* d_reorderedColInd, const int* h_permutation, const int* d_csrColInd, int nonzeros) {
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < nonzeros) {
+        d_reorderedColInd[idx] = h_permutation[d_csrColInd[idx]];
+    }
+}
+
+__global__ void reorderRowPointersKernel(int* d_newCsrRowPtr, const int* h_permutation, const int* h_csrRowPtr, int dim) {
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < dim) {
+        d_newCsrRowPtr[h_permutation[idx]] = h_csrRowPtr[idx];
+    }
+}
+
+
+void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
+    int nonzeros = bulkdata->matrix->nonzeros;
+    int dim = bulkdata->matrix->dim;
+
+    // Step 1: Allocate host memory for the CSR matrix and permutation vector
+    int* h_csrRowPtr = (int*)malloc((dim + 1) * sizeof(int));
+    int* h_csrColInd = (int*)malloc(nonzeros * sizeof(int));
+    int* h_permutation = (int*)malloc(dim * sizeof(int));
+    double* h_values = (double*)malloc(nonzeros * sizeof(double));
+
+    // Step 2: Copy CSR data from device to host
+    cudaMemcpy(h_csrRowPtr, bulkdata->device_csrRowOffsets, (dim + 1) * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_csrColInd, bulkdata->d_mat_col, nonzeros * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_values, bulkdata->d_mat_value, nonzeros * sizeof(double), cudaMemcpyDeviceToHost);
+
+    // Create matrix descriptor for cusolverSpXcsrsymrcmHost
+    cusparseMatDescr_t descrA;
+    cusparseCreateMatDescr(&descrA);
+    cusparseSetMatType(descrA, CUSPARSE_MATRIX_TYPE_GENERAL);
+    cusparseSetMatIndexBase(descrA, CUSPARSE_INDEX_BASE_ZERO);
+
+    // Step 3: Generate the RCM permutation vector using cusolverSpXcsrsymrcmHost
+    checkCusolverError(cusolverSpXcsrsymrcmHost(cusolverHandle, dim, nonzeros, descrA, h_csrRowPtr, h_csrColInd, h_permutation), "RCM algorithm failed");
+    
+    int* cooRows = (int*)malloc(nonzeros * sizeof(int));
+
+    for (int row = 0; row < dim; row++) {
+        int rowStart = h_csrRowPtr[row];
+        int rowEnd = h_csrRowPtr[row + 1];
+        // For each non-zero entry in the row, set the corresponding COO row index
+        for (int j = rowStart; j < rowEnd; j++) {
+            cooRows[j] = row;
+        }
+    }
+
+    int* newRows = (int*)malloc((nonzeros) * sizeof(int));
+    int* newColumns = (int*)malloc(nonzeros * sizeof(int));
+    double* newValues = (double*)malloc(nonzeros * sizeof(double));
+    double* newVector = (double*)malloc(dim * sizeof(double));
+    int* new_perm = (int*)malloc(dim * sizeof(int));
+
+    for (int i = 0; i < dim; i++) {
+        new_perm[h_permutation[i]] = i;
+        newVector[i] = bulkdata->vector->value[h_permutation[i]];
+    }
+
+    memcpy(bulkdata->vector->value, newVector, dim * sizeof(double));
+    checkCudaError(cudaMemcpy(bulkdata->d_bvector, newVector, dim * sizeof(double), cudaMemcpyHostToDevice), "d_bvector copy failed");
+
+
+    for (int i = 0; i < nonzeros; i++) { // create array containing reordered rows, where each entry represents the number of nonzeros in that row
+        newRows[i] = new_perm[cooRows[i]];
+        newColumns[i] = new_perm[h_csrColInd[i]];
+        newValues[i] = h_values[i];
+    }
+
+    // copy new values back to host and device
+    memcpy(bulkdata->vector->value, newVector, dim * sizeof(double));
+    memcpy(bulkdata->matrix->row, newRows, nonzeros * sizeof(int));
+    memcpy(bulkdata->matrix->col, newColumns, nonzeros * sizeof(int));
+    memcpy(bulkdata->matrix->value, newValues, nonzeros * sizeof(double));
+    checkCudaError(cudaMemcpy(bulkdata->d_mat_row, newRows, nonzeros * sizeof(int), cudaMemcpyHostToDevice), "newRows copy failed");
+    checkCudaError(cudaMemcpy(bulkdata->d_mat_col, newColumns, nonzeros * sizeof(int), cudaMemcpyHostToDevice), "newColumns copy failed");
+    checkCudaError(cudaMemcpy(bulkdata->d_mat_value, newValues, nonzeros * sizeof(double), cudaMemcpyHostToDevice), "newValues copy failed");
+    checkCudaError(cudaMemcpy(bulkdata->d_bvector, newVector, dim * sizeof(double), cudaMemcpyHostToDevice), "newVector copy failed");
+
+    char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/sparsity.txt";
+    // Open file for writing
+    FILE* file = fopen(filename, "w");
+    if (file == NULL) {
+        printf("Error: Could not open file %s for writing.\n", filename);
+        return;
+    }
+
+    // Write matrix entries in "row col value" format
+    for (int i = 0; i < nonzeros; i++) {
+        //printf("%d %d %.15g\n", cooRows[i], newColumns[i], newValues[i]);
+        fprintf(file, "%d %d %.15g\n", newRows[i], newColumns[i], newValues[i]);
+    }
+
+    // Close the file
+    fclose(file);
+    printf("Matrix saved to %s\n", filename);
+
+    printf("MADE END\n");
+    //exit(EXIT_SUCCESS);
+
+    // Step 9: Clean up allocated resources
+    cusparseDestroyMatDescr(descrA);
+    free(h_csrRowPtr);
+    free(h_csrColInd);
+    free(h_permutation);
+    free(h_values);
+    free(newRows);
+    free(newColumns);
+    free(newValues);
+    free(newVector);
+    free(cooRows);
+    free(new_perm);
 }
