@@ -148,10 +148,6 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
         newVector[i] = bulkdata->vector->value[h_permutation[i]];
     }
 
-    memcpy(bulkdata->vector->value, newVector, dim * sizeof(double));
-    checkCudaError(cudaMemcpy(bulkdata->d_bvector, newVector, dim * sizeof(double), cudaMemcpyHostToDevice), "d_bvector copy failed");
-
-
     for (int i = 0; i < nonzeros; i++) { // create array containing reordered rows, where each entry represents the number of nonzeros in that row
         newRows[i] = new_perm[cooRows[i]];
         newColumns[i] = new_perm[h_csrColInd[i]];
@@ -184,10 +180,7 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
 
     // Close the file
     fclose(file);
-    printf("Matrix saved to %s\n", filename);
-
-    printf("MADE END\n");
-    //exit(EXIT_SUCCESS);
+    printf("RCM matrix saved to %s\n", filename);
 
     // Step 9: Clean up allocated resources
     cusparseDestroyMatDescr(descrA);
