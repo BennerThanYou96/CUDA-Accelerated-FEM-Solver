@@ -3,10 +3,15 @@
 
 #include "common_includes.h"
 
-VectorEntry* read_coo_vector_and_update_matrix(const char* filename, MatrixEntry* matrix);
-MatrixEntry* read_coo_matrix(const char* filename, MatrixEntry* matrix);
+#ifndef int32
+typedef signed int int32;
+#endif
+#ifndef real64
+typedef double real64;
+#endif
 
-//MatrixEntry* read_coo_matrix(const char *filename);
-//VectorEntry* read_coo_vector(const char* filename, int numcols);
+
+void read_b_vector(const char* filename, FEAData *bulkdata, int binaryRead);
+void read_coo_matrix(const char* filename, FEAData* bulkdata);
 
 #endif

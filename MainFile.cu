@@ -31,7 +31,7 @@ char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/mat_free_free.coo";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/b_free_free.b";
 
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/mat_500_500_convert.txt";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
 void saveFile(FEAData* bulkdata) {
     char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/sparsity.txt";
@@ -56,6 +56,9 @@ void saveFile(FEAData* bulkdata) {
 
 int main() {
     int RCM = 1;
+    int RCMsave = 0;
+    int binaryRead = 0;
+
     clock_t start, end; // timer variables
     cusparseHandle_t cusparseHandle; // Declare a cusparseHandle_t variable
     cublasHandle_t cublasHandle; // Declare a cublasHandle_t variable
@@ -76,13 +79,23 @@ int main() {
     }
 
     start = clock();
-    bulkdata.vector = read_coo_vector_and_update_matrix(vectorFile, bulkdata.matrix); // fill vector with data and set matrix dim
-    read_coo_matrix(matrixFile, bulkdata.matrix); // fill matrix with remaining data
+
+    if (binaryRead) {
+        read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
+    }
+    else {
+        read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
+        read_coo_matrix(matrixFile, &bulkdata); // fill matrix with remaining data
+    }
+
     end = clock();
     printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
     //print_mat_vec(bulkdata.matrix, bulkdata.vector); // print matrix and vector, for error check purposes only
-
+    for (int i = 0; i < 20; i++) {
+        printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
+    }
+    exit(EXIT_SUCCESS);
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
     
