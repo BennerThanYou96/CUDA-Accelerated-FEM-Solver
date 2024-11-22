@@ -1,6 +1,6 @@
 #include "BiCGSTAB_Method.h"
 
-void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData *bulkdata) {
+int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData *bulkdata) {
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
     cusparseDnVecDescr_t vecinput, vecoutput; // These used to create the buffersize. vecX points to null_vec, vecY points to host_result_vector.
     cusparseDnVecDescr_t vecP, vecV, vecT, vecS; // used to create descriptors pointing to arrays
@@ -152,4 +152,5 @@ void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandl
     cudaFree(h_vector);
 
 	printf("\n------end BiCGSTAB method------\n");
+    return iteration;
 }

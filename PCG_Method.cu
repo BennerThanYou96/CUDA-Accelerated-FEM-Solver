@@ -1,6 +1,6 @@
 #include "PCG_Method.h"
 
-void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
+int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
     // create cuSparse variables, these are essentially copies of our matrix/vector data used for cuSparse functions
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
     cusparseDnVecDescr_t vecinput, vecoutput; // These used to create the buffersize. vecinput points to null_vec, vecoutput points to host_result_vector.
@@ -205,4 +205,5 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     free(L_matrix);
 
     printf("\n------end PCG method------\n");
+    return iteration;
 }

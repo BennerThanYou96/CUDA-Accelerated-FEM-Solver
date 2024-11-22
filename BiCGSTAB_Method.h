@@ -4,6 +4,6 @@
 #include "common_includes.h"
 #include "device_functions.h" // error check functions and cusparse object initialization
 
-void BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata);
+int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata);
 
 #endif

@@ -5,6 +5,6 @@
 #include "device_functions.h" // error check functions and cusparse object initialization
 #include "preconditioners.h"
 
-void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner precon);
+int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner precon);
 
 #endif

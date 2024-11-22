@@ -36,7 +36,7 @@ char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bi
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
 
 int main() {
-    int RCM = 1;
+    int RCM = 0;
     int binaryRead = 1;
 
     int RCMsave = 0;
@@ -122,62 +122,62 @@ int main() {
     int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
 
     start = clock();
-    CG_method(cusparseHandle, cublasHandle, &bulkdata);
+    CGiter = CG_method(cusparseHandle, cublasHandle, &bulkdata);
     end = clock();
     CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     printf("CG Method completed in %lf seconds\n", CG_time);
 
-    printf("\fResult vector looks like:\n");
-    for (int i = 0; i < 20; i++) {
-        printf("%lf\n", bulkdata.host_result_vector[i]);
-    }
+    //printf("\fResult vector looks like:\n");
+    //for (int i = 0; i < 20; i++) {
+    //    printf("%lf\n", bulkdata.host_result_vector[i]);
+    //}
 
     start = clock();
-    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    JACOBIPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
     end = clock();
     JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
 
-    printf("\fResult vector looks like:\n");
-    for (int i = 0; i < 20; i++) {
-        printf("%lf\n", bulkdata.host_result_vector[i]);
-    }
+    //printf("\fResult vector looks like:\n");
+    //for (int i = 0; i < 20; i++) {
+    //    printf("%lf\n", bulkdata.host_result_vector[i]);
+    //}
 
     start = clock();
-    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    SSORPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     end = clock();
     SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
 
-    printf("\fResult vector looks like:\n");
-    for (int i = 0; i < 20; i++) {
-        printf("%lf\n", bulkdata.host_result_vector[i]);
-    }
+    //printf("\fResult vector looks like:\n");
+    //for (int i = 0; i < 20; i++) {
+    //    printf("%lf\n", bulkdata.host_result_vector[i]);
+    //}
 
     //start = clock();
-    //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
+    //BICiter = BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
     //end = clock();
     //bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);
 
     //start = clock();
-    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+    //JACOBIBICiter = Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
     //end = clock();
     //JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", JACOBIbicgstab_time);
 
     //start = clock();
-    //Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    //SSORBICiter = Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     //end = clock();
     //SSORbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
     //printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", SSORbicgstab_time);
 
-    //printf("\nCG: %lf seconds   %d iterations\n", CG_time, CGiter);
-    //printf("Jacobi PCG: %lf seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter);
-    //printf("SSOR PCG: %lf seconds   %d iterations\n", SSORPCG_time, SSORPCGiter);
-    //printf("BiCGSTAB: %lf seconds   %d iterations\n", bicgstab_time, BICiter);
-    //printf("Jacobi BiCGSTAB: %lf seconds   %d iterations\n", JACOBIbicgstab_time, JACOBIBICiter);
-    //printf("SSOR BiCGSTAB: %lf seconds   %d iterations\n", SSORbicgstab_time, SSORBICiter);
+    if (CGiter) { printf("\nCG: %lf seconds   %d iterations\n", CG_time, CGiter); }
+    if (JACOBIPCGiter) { printf("Jacobi PCG: %lf seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter); }
+    if (SSORPCGiter) { printf("SSOR PCG: %lf seconds   %d iterations\n", SSORPCG_time, SSORPCGiter); }
+    if (BICiter) { printf("BiCGSTAB: %lf seconds   %d iterations\n", bicgstab_time, BICiter); }
+    if (JACOBIBICiter) { printf("Jacobi BiCGSTAB: %lf seconds   %d iterations\n", JACOBIbicgstab_time, JACOBIBICiter); }
+    if (SSORBICiter) { printf("SSOR BiCGSTAB: %lf seconds   %d iterations\n", SSORbicgstab_time, SSORBICiter); }
 
 
     //_______________ cuSOLVER _____________________

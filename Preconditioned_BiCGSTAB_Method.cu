@@ -1,6 +1,6 @@
 #include "Preconditioned_BiCGSTAB_Method.h"
 
-void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
+int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
     cusparseDnVecDescr_t vecinput, vecoutput; // These used to create the buffersize. vecX points to null_vec, vecY points to host_result_vector.
     cusparseDnVecDescr_t vecP, vecV, vecT, vecS; // used to create descriptors pointing to arrays
@@ -261,4 +261,5 @@ void Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandl
     free(L_matrix);
 
     printf("\n------end Preconditioned BiCGSTAB method------\n");
+    return iteration;
 }

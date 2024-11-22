@@ -1,6 +1,6 @@
 #include "CG_method.h"
 
-void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata) {
+int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata) {
     // create cuSparse variables, these are essentially copies of our matrix/vector data used for cuSparse functions
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
     cusparseDnVecDescr_t vecinput, vecoutput; // These used to create the buffersize. vecX points to null_vec, vecY points to host_result_vector.
@@ -129,4 +129,5 @@ void CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     cudaFree(matA_p_vector);
 
     printf("\n------end CG method------\n");
+    return iteration;
 }
