@@ -54,7 +54,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     checkCudaError(cudaMalloc(&matA_p_vector, vectorSize * sizeof(double)), "Failed to allocate matA_p_vector");
     checkCudaError(cudaMalloc(&z_vector, vectorSize * sizeof(double)), "Failed to allocate z_vector"); // intiialize z_vector
     checkCudaError(cudaMalloc(&a_vector, vectorSize * sizeof(double)), "Failed to allocate a_vector"); // intiialize a_vector
-    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to initialize xvec"); // reset xvec from any previous solutions
+    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions
     checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_R_64F), "p_vector descriptor fail"); // used for cusparse functions which require dense matrix
     checkCusparseError(cusparseCreateDnVec(&vecZ, vectorSize, z_vector, CUDA_R_64F), "vecZ descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, residualVector, CUDA_R_64F), "vecRes descriptor fail");

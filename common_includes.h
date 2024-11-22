@@ -45,7 +45,6 @@ typedef struct { // stores host-side matrix data in COO format and GPU memory po
     int* d_matC_col;           // Device pointer for GPU matrix columns
     double* d_matC_value;      // Device pointer for GPU matrix values
     int* device_matC_csrRowOffsets; // Device pointer used for conversion to CSR matrix
-
 } PreconMatrixData;
 
 enum Preconditioner { // preconditioner enumerator for switch cases

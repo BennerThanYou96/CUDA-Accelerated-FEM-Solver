@@ -36,12 +36,12 @@ char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bi
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
 
 int main() {
-    int CG = 0;
-    int JacobiPCG = 0;
+    int CG = 1;
+    int JacobiPCG = 1;
     int SSORPCG = 1;
-    int BIC = 0;
-    int JacobiBIC = 0;
-    int SSORBIC = 0;
+    int BIC = 1;
+    int JacobiBIC = 1;
+    int SSORBIC = 1;
 
     int RCM = 0;
     int binaryRead = 1;
@@ -105,7 +105,7 @@ int main() {
     printf("\nSorting matrix and converting to CSR\n");
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
-    printf("CSR conversion complete\n\n");
+    printf("CSR conversion complete\n\n\n");
 
     if (RCM != 0) {
         printf("Applying reverse Cuthill-McKee algorithm\n");
@@ -115,7 +115,7 @@ int main() {
         // resort the newly reordered matrix and create new CSR index array
         sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
         checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
-        printf("CSR conversion complete\n\n");
+        printf("CSR conversion complete\n\n\n");
     }
 
     /* for (int i = 0; i < 20; i++) {
@@ -171,12 +171,12 @@ int main() {
         printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", SSORbicgstab_time);
     }
 
-    if (CGiter) { printf("\nCG: %lf seconds   %d iterations\n", CG_time, CGiter); }
-    if (JACOBIPCGiter) { printf("Jacobi PCG: %lf seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter); }
-    if (SSORPCGiter) { printf("SSOR PCG: %lf seconds   %d iterations\n", SSORPCG_time, SSORPCGiter); }
-    if (BICiter) { printf("BiCGSTAB: %lf seconds   %d iterations\n", bicgstab_time, BICiter); }
-    if (JACOBIBICiter) { printf("Jacobi BiCGSTAB: %lf seconds   %d iterations\n", JACOBIbicgstab_time, JACOBIBICiter); }
-    if (SSORBICiter) { printf("SSOR BiCGSTAB: %lf seconds   %d iterations\n", SSORbicgstab_time, SSORBICiter); }
+    if (CG) { printf("\nCG: %lf seconds   %d iterations\n", CG_time, CGiter); }
+    if (JacobiPCG) { printf("Jacobi PCG: %lf seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter); }
+    if (SSORPCG) { printf("SSOR PCG: %lf seconds   %d iterations\n", SSORPCG_time, SSORPCGiter); }
+    if (BIC) { printf("BiCGSTAB: %lf seconds   %d iterations\n", bicgstab_time, BICiter); }
+    if (JacobiBIC) { printf("Jacobi BiCGSTAB: %lf seconds   %d iterations\n", JACOBIbicgstab_time, JACOBIBICiter); }
+    if (SSORBIC) { printf("SSOR BiCGSTAB: %lf seconds   %d iterations\n", SSORbicgstab_time, SSORBICiter); }
 
 
     //_______________ cuSOLVER _____________________

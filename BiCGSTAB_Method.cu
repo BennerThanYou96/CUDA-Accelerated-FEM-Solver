@@ -30,7 +30,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     checkCudaError(cudaMalloc(&s_vector, vectorSize * sizeof(double)), "Failed to initialize s_vector"); // defined in BiCGSTAB method
     checkCudaError(cudaMalloc(&t_vector, vectorSize * sizeof(double)), "Failed to initialize t_vector"); // defined in BiCGSTAB method
     checkCudaError(cudaMalloc(&h_vector, vectorSize * sizeof(double)), "Failed to initialize t_vector"); // defined in BiCGSTAB method
-    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to initialize xvec"); // reset xvec from any previous solutions!
+    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
     // residualVector = r = b - A*x
     // assume x0 = 0, therefore r0 = b and p0 = r0 = b

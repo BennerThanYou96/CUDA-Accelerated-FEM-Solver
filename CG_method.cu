@@ -25,7 +25,7 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     checkCudaError(cudaMalloc(&residualVector, vectorSize * sizeof(double)), "Failed to allocate deviceResidualVector");
     checkCudaError(cudaMalloc(&p_vector, vectorSize * sizeof(double)), "Failed to allocate p_vector");
     checkCudaError(cudaMalloc(&matA_p_vector, vectorSize * sizeof(double)), "Failed to allocate matA_p_vector");
-    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to initialize xvec"); // reset xvec from any previous solutions!
+    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
     // residualVector = r = b - A*x
     // assume x0 = 0, therefore r0 = b and p0 = r0 = b

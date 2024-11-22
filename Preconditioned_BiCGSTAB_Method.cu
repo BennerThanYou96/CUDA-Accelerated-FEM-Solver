@@ -64,7 +64,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCudaError(cudaMalloc(&kt_vector, vectorSize * sizeof(double)), "Failed to initialize kt_vector"); // defined in BiCGSTAB method
     checkCudaError(cudaMalloc(&a_vector, vectorSize * sizeof(double)), "Failed to allocate a_vector"); // intiialize a_vector
     checkCudaError(cudaMalloc(&y_vector, vectorSize * sizeof(double)), "Failed to allocate y_vector"); // intiialize a_vector
-    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to initialize xvec"); // reset xvec from any previous solutions!
+    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
     checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_R_64F), "vecTempA_asMat descriptor failed"); // used for cusparse functions which require dense matrix
     checkCusparseError(cusparseCreateDnVec(&vecKS, vectorSize, ks_vector, CUDA_R_64F), "vecKS_asMat descriptor failed");
