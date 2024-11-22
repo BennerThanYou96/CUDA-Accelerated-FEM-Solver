@@ -90,10 +90,8 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
     // L-matrix initialization
     MatrixEntry* matrixA = bulkdata->matrix; // local pointer for readability of input matrix A, this is host-side data
     MatrixEntry* matrixL_host = L_matrix->matrix; // local pointer for readability
-    int* d_globalCounter; // 
 
     // allocate memory for the rows, cols, and values arrays
-    //int L_mat_nonzeros = (matrixA->nonzeros + matrixA->dim) / 2;
     int L_mat_nonzeros = matrixA->strict_lower_nnz + matrixA->dim; // equivalent to strict lower matrix nonzeros plus values on diagonal
     matrixL_host->row = (int*)malloc(L_mat_nonzeros * sizeof(int));
     matrixL_host->col = (int*)malloc(L_mat_nonzeros * sizeof(int));

@@ -58,8 +58,9 @@ void saveFile(FEAData* bulkdata) {
 
 int main() {
     int RCM = 1;
-    int RCMsave = 1;
     int binaryRead = 1;
+
+    int RCMsave = 0;
     int binaryWrite = 0;
 
     clock_t start, end; // timer variables
@@ -105,12 +106,6 @@ int main() {
     end = clock();
     printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
-    //for (int i = 0; i < 20; i++) {
-    //    printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
-    //}
-    //for (int i = bulkdata.matrix->nonzeros-1; i > bulkdata.matrix->nonzeros-20; i--) {
-    //    printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
-    //}
 
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
@@ -135,6 +130,12 @@ int main() {
         printf("CSR conversion complete\n\n");
     }
 
+    for (int i = 0; i < 20; i++) {
+        printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
+    }
+    for (int i = bulkdata.matrix->nonzeros-1; i > bulkdata.matrix->nonzeros-20; i--) {
+        printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
+    }
     //_______________ CUDA _____________________
     double CG_time = 0, JACOBIPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
     int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;

@@ -3,7 +3,6 @@
 void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
     // create cuSparse variables, these are essentially copies of our matrix/vector data used for cuSparse functions
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
-    cusparseSpMatDescr_t matDiag; // only needed for SSOR, but we have to pass it into triangular solve regardless
     cusparseDnVecDescr_t vecinput, vecoutput; // These used to create the buffersize. vecinput points to null_vec, vecoutput points to host_result_vector.
     cusparseDnVecDescr_t vecP, vec_MatA_P_desc; // used to create descriptors pointing to arrays
     cusparseDnVecDescr_t vecZ; // vecZ needed for PCG
@@ -156,12 +155,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
             break;
         }
 
-        //start = clock();
-        //triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
-        //cudaDeviceSynchronize();
-        //end = clock();
-        //totalTime += (double)(end - start) / CLOCKS_PER_SEC;
-
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
         beta = beta_numerator / beta_denominator;
@@ -199,9 +192,9 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     cudaFree(matA_p_vector);
     cudaFree(z_vector);
 
-    cudaFree(L_matrix->d_matC_value);
     cudaFree(L_matrix->d_matC_row);
     cudaFree(L_matrix->d_matC_col);
+    cudaFree(L_matrix->d_matC_value);
     cudaFree(L_matrix->device_matC_csrRowOffsets);
 
     free(L_matrix->matrix->row);
@@ -210,9 +203,6 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
     free(L_matrix->matrix); // Free the matrix struct itself
 
     free(L_matrix);
-    // make sure to delete preconMatrix struct and data, or move preconMatrix creation outside of method call 
-    // as we might need it elsewhere. Check other methods to determine if preconmatrix will be of same format as with PCG.
 
     printf("\n------end PCG method------\n");
-    //printf("TIME IN FORWARDS-BACKWARDS SOLVE: %lf\n", totalTime);
 }
