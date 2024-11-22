@@ -145,6 +145,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     }
 
     cudaFree(residualVector);
+    cudaFree(r_hat_vector);
     cudaFree(p_vector);
     cudaFree(v_vector);
     cudaFree(s_vector);
