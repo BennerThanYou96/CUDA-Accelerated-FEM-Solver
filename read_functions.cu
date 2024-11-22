@@ -114,7 +114,6 @@ void read_b_vector(const char* filename, FEAData *bulkdata, int binaryRead) {
 
     free(buffer);
     fclose(file);
-
     printf("\n---------- vector read complete ----------\n\n");
 }
 
@@ -131,7 +130,10 @@ void read_coo_matrix(const char* filename, FEAData* bulkdata) {
         printf("Unable to open file %s\n", filename);
         exit(EXIT_FAILURE);
     }
-
+    if (is_binary_content(file)) {
+        printf("\nBinary file detected, incorrect read type selected\n");
+        exit(EXIT_FAILURE);
+    }
     int nonzeros = count_lines(file);  // Count non-zero entries (lines)
     MatrixEntry* matrix = bulkdata->matrix;
     matrix->nonzeros = nonzeros;
@@ -306,8 +308,12 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
         printf("Unable to open file %s\n", filename);
         exit(EXIT_FAILURE);
     }
-    MatrixEntry* m = bulkdata->matrix;
+    if (!is_binary_content(file)) {
+        printf("ASCII file detected, incorrect read type selected\n");
+        exit(EXIT_FAILURE);
+    }
 
+    MatrixEntry* m = bulkdata->matrix;
     /* Get the header first. */
     char header[sizeof(int32) * 3];
     int32 actual_read_bytes = fread(header, 1, sizeof(int32) * 3, file);

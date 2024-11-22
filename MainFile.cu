@@ -16,7 +16,7 @@
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
 char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
@@ -31,7 +31,7 @@ char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/mat_free_free.coo";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/b_free_free.b";
 
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
+char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
 
@@ -59,7 +59,7 @@ void saveFile(FEAData* bulkdata) {
 int main() {
     int RCM = 0;
     int RCMsave = 0;
-    int binaryRead = 0;
+    int binaryRead = 1;
     int binaryWrite = 0;
 
     clock_t start, end; // timer variables
@@ -134,16 +134,17 @@ int main() {
     //printf("CG Method completed in %lf seconds\n", CG_time);
 
     start = clock();
+    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    end = clock();
+    SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
+
+    start = clock();
     PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
     end = clock();
     JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
 
-    start = clock();
-    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
-    end = clock();
-    SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
 
     //start = clock();
     //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
