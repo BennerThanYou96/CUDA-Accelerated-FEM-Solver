@@ -57,7 +57,7 @@ void saveFile(FEAData* bulkdata) {
 }
 
 int main() {
-    int RCM = 0;
+    int RCM = 1;
     int RCMsave = 0;
     int binaryRead = 1;
     int binaryWrite = 0;
@@ -85,6 +85,15 @@ int main() {
     if (binaryRead) {
         coo_from_binary(matrixFile, &bulkdata);
         read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
+
+        // count number of values in strict lower matrix for SSOR preconditioner
+        int strict_lower_mat_count = 0;
+        for (int i = 0 - 1; i < bulkdata.matrix->nonzeros; i++) {
+            if (bulkdata.matrix->row[i] > bulkdata.matrix->col[i]) {
+                strict_lower_mat_count++;
+            }
+        }
+        bulkdata.matrix->strict_lower_nnz = strict_lower_mat_count;
     }
     else {
         read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
@@ -96,13 +105,16 @@ int main() {
     end = clock();
     printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
-    //print_mat_vec(bulkdata.matrix, bulkdata.vector); // print matrix and vector, for error check purposes only
-    for (int i = 0; i < 20; i++) {
-        printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
-    }
+    //for (int i = 0; i < 20; i++) {
+    //    printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
+    //}
+    //for (int i = bulkdata.matrix->nonzeros-1; i > bulkdata.matrix->nonzeros-20; i--) {
+    //    printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
+    //}
+
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
-    printf("MADE");
+
     unsigned long long int dim = (unsigned long long int)bulkdata.matrix->dim;
     unsigned long long int result = dim * dim;
     double sparsity = (1.0 - ((double)bulkdata.matrix->nonzeros / (double)result)) * 100.0;
@@ -134,17 +146,16 @@ int main() {
     //printf("CG Method completed in %lf seconds\n", CG_time);
 
     start = clock();
-    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
-    end = clock();
-    SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
-
-    start = clock();
     PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
     end = clock();
     JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
 
+    start = clock();
+    PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
+    end = clock();
+    SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
 
     //start = clock();
     //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
