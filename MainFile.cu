@@ -33,6 +33,8 @@ char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
+char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
+
 void saveFile(FEAData* bulkdata) {
     char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/sparsity.txt";
     MatrixEntry* matrix = bulkdata->matrix;
@@ -55,9 +57,10 @@ void saveFile(FEAData* bulkdata) {
 }
 
 int main() {
-    int RCM = 1;
+    int RCM = 0;
     int RCMsave = 0;
     int binaryRead = 0;
+    int binaryWrite = 0;
 
     clock_t start, end; // timer variables
     cusparseHandle_t cusparseHandle; // Declare a cusparseHandle_t variable
@@ -79,15 +82,17 @@ int main() {
     }
 
     start = clock();
-
     if (binaryRead) {
+        coo_from_binary(matrixFile, &bulkdata);
         read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
     }
     else {
         read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
         read_coo_matrix(matrixFile, &bulkdata); // fill matrix with remaining data
+        if (binaryWrite) {
+            coo_to_binary(writeFile, &bulkdata);
+        }
     }
-
     end = clock();
     printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
@@ -95,10 +100,9 @@ int main() {
     for (int i = 0; i < 20; i++) {
         printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
     }
-    exit(EXIT_SUCCESS);
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
-    
+    printf("MADE");
     unsigned long long int dim = (unsigned long long int)bulkdata.matrix->dim;
     unsigned long long int result = dim * dim;
     double sparsity = (1.0 - ((double)bulkdata.matrix->nonzeros / (double)result)) * 100.0;

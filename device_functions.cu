@@ -221,7 +221,7 @@ void gpu_memset(FEAData* bulkdata) { // allocates matrix A and b-vector memory o
     checkCudaError(cudaMemcpy(bulkdata->d_mat_col, matrix->col, matrix->nonzeros * sizeof(int), cudaMemcpyHostToDevice), "Failed to copy to d_mat_col");
     checkCudaError(cudaMemcpy(bulkdata->d_mat_value, matrix->value, matrix->nonzeros * sizeof(double), cudaMemcpyHostToDevice), "Failed to copy to d_mat_value");
     checkCudaError(cudaMemcpy(bulkdata->d_bvector, bulkdata->vector->value, matrix->dim * sizeof(double), cudaMemcpyHostToDevice), "Failed to copy to d_bvector");
-   
+
     // Initialize the result vector and CSR offsets to zero
     checkCudaError(cudaMemset(bulkdata->device_result_vector, 0, matrix->dim * sizeof(double)), "Failed to initialize device_result_vector");
     checkCudaError(cudaMemset(bulkdata->device_csrRowOffsets, 0, (matrix->dim + 1) * sizeof(int)), "Failed to initialize csrRowOffsets");

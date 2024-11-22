@@ -81,15 +81,15 @@ void read_b_vector(const char* filename, FEAData *bulkdata, int binaryRead) {
     printf("\nVector rows: %d\n", numrows);
 
     // Allocate memory for the vector
-    VectorEntry* vector = (VectorEntry*)malloc(sizeof(VectorEntry));
-    if (!vector) {
+    bulkdata->vector = (VectorEntry*)malloc(sizeof(VectorEntry));
+    if (!bulkdata->vector) {
         printf("Vector struct allocation failed\n");
         fclose(file);
         exit(EXIT_FAILURE);
     }
 
-    vector->value = (double*)malloc(numrows * sizeof(double));
-    if (!vector->value) {
+    bulkdata->vector->value = (double*)malloc(numrows * sizeof(double));
+    if (!bulkdata->vector->value) {
         printf("Vector value allocation failed\n");
         fclose(file);
         exit(EXIT_FAILURE);
@@ -106,7 +106,7 @@ void read_b_vector(const char* filename, FEAData *bulkdata, int binaryRead) {
         char* line = strtok(buffer, "\n");
         while (line != NULL && count < numrows) {
             // Use strtod for fast conversion of double values
-            vector->value[count] = strtod(line, NULL);
+            bulkdata->vector->value[count] = strtod(line, NULL);
             count++;
             line = strtok(NULL, "\n");
         }
@@ -284,6 +284,7 @@ int32 coo_to_binary(const char* filename, const FEAData* bulkdata) {
     }
 
     fwrite(bulk, memory_size, 1, file);
+    printf("Binary file written to %s\n", filename);
     return 0;
 }
 
