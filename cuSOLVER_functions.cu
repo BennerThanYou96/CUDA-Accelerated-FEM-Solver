@@ -175,10 +175,10 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
     }
 
     // copy new values back to host and device
-    memcpy(bulkdata->vector->value, newVector, dim * sizeof(double));
     memcpy(bulkdata->matrix->row, newRows, nonzeros * sizeof(int));
     memcpy(bulkdata->matrix->col, newColumns, nonzeros * sizeof(int));
     memcpy(bulkdata->matrix->value, newValues, nonzeros * sizeof(double));
+    memcpy(bulkdata->vector->value, newVector, dim * sizeof(double));
     checkCudaError(cudaMemcpy(bulkdata->d_mat_row, newRows, nonzeros * sizeof(int), cudaMemcpyHostToDevice), "newRows copy failed");
     checkCudaError(cudaMemcpy(bulkdata->d_mat_col, newColumns, nonzeros * sizeof(int), cudaMemcpyHostToDevice), "newColumns copy failed");
     checkCudaError(cudaMemcpy(bulkdata->d_mat_value, newValues, nonzeros * sizeof(double), cudaMemcpyHostToDevice), "newValues copy failed");

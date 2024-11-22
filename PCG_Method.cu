@@ -124,7 +124,7 @@ void PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FE
         // Check convergence and break if threshold met, iterations exceeded, or divergence is detected
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
-            printf("\nConvergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
+            printf("\nConvergence achieved with norm: %.15f after %d iterations\n", computedNorm, iteration);
             break; // break out of while loop
         }
         if (iteration > itermax) { // exit failure if maxiterations met

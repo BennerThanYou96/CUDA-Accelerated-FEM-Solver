@@ -35,27 +35,6 @@ char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bi
 
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
 
-void saveFile(FEAData* bulkdata) {
-    char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/sparsity.txt";
-    MatrixEntry* matrix = bulkdata->matrix;
-
-    // Open file for writing
-    FILE* file = fopen(filename, "w");
-    if (file == NULL) {
-        printf("Error: Could not open file %s for writing.\n", filename);
-        return;
-    }
-
-    // Write matrix entries in "row col value" format
-    for (int i = 0; i < matrix->nonzeros; i++) {
-        fprintf(file, "%d %d %.15g\n", matrix->row[i], matrix->col[i], matrix->value[i]);
-    }
-
-    // Close the file
-    fclose(file);
-    printf("Matrix saved to %s\n", filename);
-}
-
 int main() {
     int RCM = 1;
     int binaryRead = 1;
@@ -114,8 +93,8 @@ int main() {
     unsigned long long int result = dim * dim;
     double sparsity = (1.0 - ((double)bulkdata.matrix->nonzeros / (double)result)) * 100.0;
     printf("\nMatrix sparsity %.5f%%\n", sparsity); // determine sparsity. cuSparse library targets matrices with sparsity 70%-99%.
-    
-    //Sort the COO matrix by row and column before converting to CSR
+
+    //Sort the COO matrix by row and column before converting to CSR, required for RCM sort
     printf("\nSorting matrix and converting to CSR\n");
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
@@ -125,26 +104,33 @@ int main() {
         printf("Applying reverse Cuthill-McKee algorithm\n");
         RCM_sort(cusparseHandle, cusolverHandle, &bulkdata, RCMsave);
         printf("Reverse Cuthill-McKee algorithm complete. Converting to CSR.\n");
+
+        // resort the newly reordered matrix and create new CSR index array
         sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
         checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
         printf("CSR conversion complete\n\n");
     }
 
-    for (int i = 0; i < 20; i++) {
-        printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
-    }
-    for (int i = bulkdata.matrix->nonzeros-1; i > bulkdata.matrix->nonzeros-20; i--) {
-        printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
-    }
-    //_______________ CUDA _____________________
+    /* for (int i = 0; i < 20; i++) {
+         printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
+     }
+     for (int i = bulkdata.matrix->nonzeros-1; i > bulkdata.matrix->nonzeros-20; i--) {
+         printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
+     }*/
+     //_______________ CUDA _____________________
     double CG_time = 0, JACOBIPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
     int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
 
-    //start = clock();
-    //CG_method(cusparseHandle, cublasHandle, &bulkdata);
-    //end = clock();
-    //CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    //printf("CG Method completed in %lf seconds\n", CG_time);
+    start = clock();
+    CG_method(cusparseHandle, cublasHandle, &bulkdata);
+    end = clock();
+    CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+    printf("CG Method completed in %lf seconds\n", CG_time);
+
+    printf("\fResult vector looks like:\n");
+    for (int i = 0; i < 20; i++) {
+        printf("%lf\n", bulkdata.host_result_vector[i]);
+    }
 
     start = clock();
     PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
@@ -152,11 +138,21 @@ int main() {
     JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
 
+    printf("\fResult vector looks like:\n");
+    for (int i = 0; i < 20; i++) {
+        printf("%lf\n", bulkdata.host_result_vector[i]);
+    }
+
     start = clock();
     PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
     end = clock();
     SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
     printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
+
+    printf("\fResult vector looks like:\n");
+    for (int i = 0; i < 20; i++) {
+        printf("%lf\n", bulkdata.host_result_vector[i]);
+    }
 
     //start = clock();
     //BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
@@ -200,6 +196,7 @@ int main() {
     // destroy handles and free memory
     cublasDestroy(cublasHandle);
     cusparseDestroy(cusparseHandle);
+    cusolverSpDestroy(cusolverHandle);
     freeFEAdataStruct(&bulkdata);
 
     printf("\n------program success------\n");
