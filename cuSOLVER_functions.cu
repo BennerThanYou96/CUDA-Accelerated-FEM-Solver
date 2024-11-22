@@ -101,8 +101,28 @@ __global__ void reorderRowPointersKernel(int* d_newCsrRowPtr, const int* h_permu
     }
 }
 
+void save_RCM_file(char* filename, FEAData* bulkdata) {
+    MatrixEntry* matrix = bulkdata->matrix;
 
-void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
+    // Open file for writing
+    FILE* file = fopen(filename, "w");
+    if (file == NULL) {
+        printf("Error: Could not open file %s for writing.\n", filename);
+        return;
+    }
+
+    // Write matrix entries in "row col value" format
+    for (int i = 0; i < matrix->nonzeros; i++) {
+        //printf("%d %d %.15g\n", cooRows[i], newColumns[i], newValues[i]);
+        fprintf(file, "%d %d %.15g\n", matrix->row[i], matrix->col[i], matrix->value[i]);
+    }
+
+    // Close the file
+    fclose(file);
+    printf("RCM matrix saved to %s\n", filename);
+}
+
+void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle, FEAData* bulkdata, int RCMsave) {
     int nonzeros = bulkdata->matrix->nonzeros;
     int dim = bulkdata->matrix->dim;
 
@@ -164,23 +184,10 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
     checkCudaError(cudaMemcpy(bulkdata->d_mat_value, newValues, nonzeros * sizeof(double), cudaMemcpyHostToDevice), "newValues copy failed");
     checkCudaError(cudaMemcpy(bulkdata->d_bvector, newVector, dim * sizeof(double), cudaMemcpyHostToDevice), "newVector copy failed");
 
-    char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/sparsity.txt";
-    // Open file for writing
-    FILE* file = fopen(filename, "w");
-    if (file == NULL) {
-        printf("Error: Could not open file %s for writing.\n", filename);
-        return;
+    if (RCMsave) {
+        char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/RCM_sparsity.txt";
+        save_RCM_file(filename, bulkdata);
     }
-
-    // Write matrix entries in "row col value" format
-    for (int i = 0; i < nonzeros; i++) {
-        //printf("%d %d %.15g\n", cooRows[i], newColumns[i], newValues[i]);
-        fprintf(file, "%d %d %.15g\n", newRows[i], newColumns[i], newValues[i]);
-    }
-
-    // Close the file
-    fclose(file);
-    printf("RCM matrix saved to %s\n", filename);
 
     // Step 9: Clean up allocated resources
     cusparseDestroyMatDescr(descrA);

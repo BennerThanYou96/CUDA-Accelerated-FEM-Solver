@@ -58,7 +58,7 @@ void saveFile(FEAData* bulkdata) {
 
 int main() {
     int RCM = 1;
-    int RCMsave = 0;
+    int RCMsave = 1;
     int binaryRead = 1;
     int binaryWrite = 0;
 
@@ -128,7 +128,7 @@ int main() {
 
     if (RCM != 0) {
         printf("Applying reverse Cuthill-McKee algorithm\n");
-        RCM_sort(cusparseHandle, cusolverHandle, &bulkdata);
+        RCM_sort(cusparseHandle, cusolverHandle, &bulkdata, RCMsave);
         printf("Reverse Cuthill-McKee algorithm complete. Converting to CSR.\n");
         sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
         checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
