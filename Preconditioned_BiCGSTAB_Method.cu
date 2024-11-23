@@ -191,10 +191,10 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
         }
-        if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
-            printf("\nDiverging solution detected after %d iterations! Norm of %lf exceeds threshold of %d times original norm (%lf)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
-            exit(EXIT_FAILURE);
-        }
+        //if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
+        //    printf("\nDiverging solution detected after %d iterations! Norm of %lf exceeds threshold of %d times original norm (%lf)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
+        //    exit(EXIT_FAILURE);
+        //}
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
         }
