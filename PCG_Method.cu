@@ -1,5 +1,9 @@
 #include "PCG_Method.h"
 
+__global__ void fb_solve(const int* in_row, const int* in_col, const double* in_value, double* out_value, int* out_row, int* out_col, const int nonzeros) {
+    int idx = blockDim.x * blockIdx.x + threadIdx.x;
+}
+
 int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
     // create cuSparse variables, these are essentially copies of our matrix/vector data used for cuSparse functions
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
@@ -21,7 +25,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     int vectorSize = bulkdata->matrix->dim; // save size of vector for CUDA, cusparse and cublas functions. Comes up often.
     double* z_vector; // M * z = r
     double* a_vector; // vector for temporary variable used for forward-backwards solve
-    int iteration_print = 100; // accounts for convergence speed by preconditioner
+    int iteration_print; // accounts for convergence speed by preconditioner
 
     // define L matrix in gpu memory and create cusparse descriptor, create temporary a variable for triangular solve as well
     PreconMatrixData* L_matrix = (PreconMatrixData*)malloc(sizeof(PreconMatrixData)); // lower triangular matrix
@@ -134,7 +138,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
         }
-        if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
+        if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected REMOVE THIS
             printf("\nDiverging solution detected after %d iterations! Norm of %lf exceeds threshold of %d times original norm (%lf)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
             exit(EXIT_FAILURE);
         }

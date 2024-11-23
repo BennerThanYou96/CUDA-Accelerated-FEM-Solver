@@ -36,12 +36,12 @@ char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bi
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
 
 int main() {
-    int CG = 1;
+    int CG = 0;
     int JacobiPCG = 1;
-    int SSORPCG = 1;
-    int BIC = 1;
-    int JacobiBIC = 1;
-    int SSORBIC = 1;
+    int SSORPCG = 0;
+    int BIC = 0;
+    int JacobiBIC = 0;
+    int SSORBIC = 0;
 
     int RCM = 0;
     int binaryRead = 1;
@@ -92,7 +92,6 @@ int main() {
     end = clock();
     printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
-
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
 
@@ -104,6 +103,7 @@ int main() {
     //Sort the COO matrix by row and column before converting to CSR, required for RCM sort
     printf("\nSorting matrix and converting to CSR\n");
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
+    cudaDeviceSynchronize();
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
     printf("CSR conversion complete\n\n\n");
 
@@ -114,6 +114,7 @@ int main() {
 
         // resort the newly reordered matrix and create new CSR index array
         sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
+        cudaDeviceSynchronize();
         checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
         printf("CSR conversion complete\n\n\n");
     }
@@ -171,7 +172,8 @@ int main() {
         printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", SSORbicgstab_time);
     }
 
-    if (CG) { printf("\nCG: %lf seconds   %d iterations\n", CG_time, CGiter); }
+    printf("\n");
+    if (CG) { printf("CG: %lf seconds   %d iterations\n", CG_time, CGiter); }
     if (JacobiPCG) { printf("Jacobi PCG: %lf seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter); }
     if (SSORPCG) { printf("SSOR PCG: %lf seconds   %d iterations\n", SSORPCG_time, SSORPCGiter); }
     if (BIC) { printf("BiCGSTAB: %lf seconds   %d iterations\n", bicgstab_time, BICiter); }

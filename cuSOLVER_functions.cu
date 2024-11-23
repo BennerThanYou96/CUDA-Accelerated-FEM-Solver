@@ -163,6 +163,9 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
     double* newVector = (double*)malloc(dim * sizeof(double));
     int* new_perm = (int*)malloc(dim * sizeof(int));
 
+    //int* temp_perm = (int*)malloc(dim * sizeof(int));
+
+
     for (int i = 0; i < dim; i++) {
         new_perm[h_permutation[i]] = i;
         newVector[i] = bulkdata->vector->value[h_permutation[i]];

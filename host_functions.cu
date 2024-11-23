@@ -1,5 +1,4 @@
 #include "host_functions.h"
-#include <iostream>
 
 int calcCUDAcores(cudaDeviceProp devProp) // calculates number of CUDA cores based on architecture
 {
@@ -44,10 +43,9 @@ void printDeviceInfo(void) {
         cudaDeviceProp devProp; // declare device property variable (CUDA library object)
         cudaGetDeviceProperties(&devProp, device); // get device properties
         int cores = calcCUDAcores(devProp); // call function to calculate number of CUDA cores based on architecture
-        printf("Unknown Architecture!");
-        std::cout << "Device " << device << ": " << devProp.name << std::endl;
-        std::cout << "CUDA Cores: " << cores << std::endl;
-        std::cout << "Streaming Multiprocessors (SM's): " << devProp.multiProcessorCount << "\n" << std::endl;
+        printf("Device %d: %s\n", device, devProp.name);
+        printf("CUDA Cores: %d\n", cores);
+        printf("Streaming Multiprocessors (SM's): %d\n\n", devProp.multiProcessorCount);
     }
 }
 
