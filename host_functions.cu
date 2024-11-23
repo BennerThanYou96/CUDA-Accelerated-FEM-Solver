@@ -91,3 +91,15 @@ void print_mat_vec(MatrixEntry* matrix, VectorEntry* vector) { // print matrix a
     }
     printf("\n");
 }
+
+void create_handles(cusparseHandle_t *cusparseHandle, cublasHandle_t *cublasHandle, cusolverSpHandle_t *cusolverHandle) {
+    cusparseCreate(cusparseHandle);
+    cublasCreate(cublasHandle);
+    cusolverSpCreate(cusolverHandle);
+}
+
+void destroy_handles(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, cusolverSpHandle_t cusolverHandle) {
+    cublasDestroy(cublasHandle);
+    cusparseDestroy(cusparseHandle);
+    cusolverSpDestroy(cusolverHandle);
+}

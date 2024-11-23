@@ -53,9 +53,10 @@ int main() {
     cusparseHandle_t cusparseHandle; // Declare a cusparseHandle_t variable
     cublasHandle_t cublasHandle; // Declare a cublasHandle_t variable
     cusolverSpHandle_t cusolverHandle;
-    cusparseCreate(&cusparseHandle); // Fill handle with context information
-    cublasCreate(&cublasHandle); // Fill handle with context information
-    cusolverSpCreate(&cusolverHandle);
+    create_handles(&cusparseHandle, &cublasHandle, &cusolverHandle);
+    //cusparseCreate(&cusparseHandle); // Fill handle with context information
+    //cublasCreate(&cublasHandle); // Fill handle with context information
+    //cusolverSpCreate(&cusolverHandle);
 
     printDeviceInfo(); // print CUDA device info
     printf("Initial device memory state:");
@@ -195,9 +196,10 @@ int main() {
     //}
 
     // destroy handles and free memory
-    cublasDestroy(cublasHandle);
+    /*cublasDestroy(cublasHandle);
     cusparseDestroy(cusparseHandle);
-    cusolverSpDestroy(cusolverHandle);
+    cusolverSpDestroy(cusolverHandle);*/
+    destroy_handles(cusparseHandle, cublasHandle, cusolverHandle);
     freeFEAdataStruct(&bulkdata);
 
     printf("\n------program success------\n");
