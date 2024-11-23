@@ -100,7 +100,6 @@ int main() {
     //Sort the COO matrix by row and column before converting to CSR, required for RCM sort
     printf("\nSorting matrix and converting to CSR\n");
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
-    cudaDeviceSynchronize();
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
     printf("CSR conversion complete\n\n\n");
 
@@ -111,7 +110,6 @@ int main() {
 
         // resort the newly reordered matrix and create new CSR index array
         sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
-        cudaDeviceSynchronize();
         checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
         printf("CSR conversion complete\n\n\n");
     }
