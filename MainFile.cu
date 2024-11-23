@@ -10,7 +10,6 @@
 #include "preconditioners.h" // used for COO sorting before CSR conversion
 #include "cuSOLVER_functions.h"
 
-//
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat3.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb3.mtx";
 
@@ -54,9 +53,6 @@ int main() {
     cublasHandle_t cublasHandle; // Declare a cublasHandle_t variable
     cusolverSpHandle_t cusolverHandle;
     create_handles(&cusparseHandle, &cublasHandle, &cusolverHandle);
-    //cusparseCreate(&cusparseHandle); // Fill handle with context information
-    //cublasCreate(&cublasHandle); // Fill handle with context information
-    //cusolverSpCreate(&cusolverHandle);
 
     printDeviceInfo(); // print CUDA device info
     printf("Initial device memory state:");
@@ -196,9 +192,6 @@ int main() {
     //}
 
     // destroy handles and free memory
-    /*cublasDestroy(cublasHandle);
-    cusparseDestroy(cusparseHandle);
-    cusolverSpDestroy(cusolverHandle);*/
     destroy_handles(cusparseHandle, cublasHandle, cusolverHandle);
     freeFEAdataStruct(&bulkdata);
 

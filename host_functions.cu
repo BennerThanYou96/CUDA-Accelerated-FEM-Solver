@@ -93,8 +93,8 @@ void print_mat_vec(MatrixEntry* matrix, VectorEntry* vector) { // print matrix a
 }
 
 void create_handles(cusparseHandle_t *cusparseHandle, cublasHandle_t *cublasHandle, cusolverSpHandle_t *cusolverHandle) {
+    cublasCreate(cublasHandle); 
     cusparseCreate(cusparseHandle);
-    cublasCreate(cublasHandle);
     cusolverSpCreate(cusolverHandle);
 }
 
