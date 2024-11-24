@@ -60,7 +60,7 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     cudaMalloc(&d_result, sizeof(double));
     cudaMemset(d_result, 0, sizeof(double));
     
-    euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize); // calculate norm of b-vector, never changes
+    euclideanNorm_kernel <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize); // calculate norm of b-vector, never changes
     cudaMemcpy(&b_norm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
     cudaDeviceSynchronize();
     b_norm = sqrt(b_norm);
@@ -82,7 +82,7 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         cudaMemset(d_result, 0, sizeof(double)); // reset global variable
-        euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
+        euclideanNorm_kernel <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
         cudaMemcpy(&computedNorm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
         cudaDeviceSynchronize();
         computedNorm = sqrt(computedNorm);

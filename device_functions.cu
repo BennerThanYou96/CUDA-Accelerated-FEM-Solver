@@ -72,7 +72,7 @@ __global__ void SSOR_strict_lower(const int* in_row, const int* in_col, const do
     }
 }
 
-__global__ void euclideanNorm(double* input_vector, double* result, int nonzeros) {
+__global__ void euclideanNorm_kernel(double* input_vector, double* result, int nonzeros) {
     __shared__ double partial_sum[CUDA_BLOCK_SIZE];
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
 
@@ -96,6 +96,14 @@ __global__ void euclideanNorm(double* input_vector, double* result, int nonzeros
     if (threadIdx.x == 0) {
         atomicAdd(result, partial_sum[0]);
     }
+}
+
+// wrapper function for euclidean norm execution
+void euclideanNorm(dim3 gridSize, dim3 blockSize, double* vector, double* d_result, double* computedNorm, int vectorSize) {
+    cudaMemset(d_result, 0, sizeof(double)); // reset global variable
+    euclideanNorm_kernel <<< gridSize, blockSize >>> (vector, d_result, vectorSize);
+    cudaMemcpy(computedNorm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
+    *computedNorm = sqrt(*computedNorm);
 }
 
 // Kernel to compute the dot product using partial sums NOT USED
