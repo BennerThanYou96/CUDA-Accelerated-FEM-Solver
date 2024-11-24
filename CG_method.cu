@@ -1,5 +1,12 @@
 #include "CG_method.h"
 
+__global__ void b2(double* s, const double* r, const double* p, const double alpha, const int vectorSize) {
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < vectorSize) {
+        s[idx] = r[idx] + alpha * p[idx];
+    }
+}
+
 int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata) {
     // create cuSparse variables, these are essentially copies of our matrix/vector data used for cuSparse functions
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
@@ -44,8 +51,19 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     double one = 1.0; // used for p_k+1 calculation
 
     printGPUMemoryUsage();
+
+    // CUDA kernel configuration parameters
+    dim3 blockSize(CUDA_BLOCK_SIZE);
+    dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
+
+    double* d_result;
+    cudaMalloc(&d_result, sizeof(double));
+    cudaMemset(d_result, 0, sizeof(double));
     
-    cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes
+    euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize); // calculate norm of b-vector, never changes
+    cudaMemcpy(&b_norm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
+    cudaDeviceSynchronize();
+    b_norm = sqrt(b_norm);
 
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r
@@ -60,13 +78,14 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         
         cublasDaxpy(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
         
-        // define beta_denominator before updating vector r_k
-        cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &beta_denominator); // beta_denominator = r_k^T * r_k
-
         cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        cublasDnrm2(cublasHandle, bulkdata->matrix->dim, residualVector, 1, &computedNorm); // handle, vector size, input vector, stride, output value (norm)
+        cudaMemset(d_result, 0, sizeof(double)); // reset global variable
+        euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
+        cudaMemcpy(&computedNorm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
+        cudaDeviceSynchronize();
+        computedNorm = sqrt(computedNorm);
 
         // Check convergence and break if threshold met
         cudaDeviceSynchronize();
@@ -95,11 +114,10 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
 
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
-        beta = beta_numerator / beta_denominator;
-        
-        // calculate p_k+1, requires two steps due to form p_k+1 = r_k+1 - beta*p_k
-        cublasDscal(cublasHandle, vectorSize, &beta, p_vector, 1);
-        cublasDaxpy(cublasHandle, vectorSize, &one, residualVector, 1, p_vector, 1); 
+        beta = beta_numerator / alpha_numerator; // alpha_numerator = beta_denominator, we can skip a calculation and an assignment by using alpha_numerator directly
+
+        //calculate p_k+1 = r_k+1 - beta*p_k
+        inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, residualVector, beta, vectorSize);
 
         iteration++; // count iterations to prevent endless loop
     }

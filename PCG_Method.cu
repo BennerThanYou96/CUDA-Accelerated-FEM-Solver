@@ -105,9 +105,8 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     cudaMalloc(&d_result, sizeof(double));
     cudaMemset(d_result, 0, sizeof(double));
 
-    //cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
-    euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
-    cudaMemcpy(&b_norm, d_result, sizeof(double), cudaMemcpyDeviceToHost);
+    euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize); // calculate norm of b-vector, never changes
+    cudaMemcpy(&b_norm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
     cudaDeviceSynchronize();
     b_norm = sqrt(b_norm);
 
@@ -118,7 +117,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "mat-vec multiplication failed");
         //step 2, p^T * (denominator_temp)
         cublasDdot(cublasHandle, vectorSize, p_vector, 1, matA_p_vector, 1, &alpha_denominator); // defines alpha denominator
-
         cudaDeviceSynchronize();
         alpha = alpha_numerator / alpha_denominator;
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
@@ -128,9 +126,9 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        cudaMemset(d_result, 0, sizeof(double));
+        cudaMemset(d_result, 0, sizeof(double)); // reset global variable
         euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
-        cudaMemcpy(&computedNorm, d_result, sizeof(double), cudaMemcpyDeviceToHost);
+        cudaMemcpy(&computedNorm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
         cudaDeviceSynchronize();
         computedNorm = sqrt(computedNorm);
 
@@ -175,9 +173,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
 
         iteration++; // count iterations to prevent endless loop
-        if (iteration >= 2) {
-            exit(EXIT_SUCCESS);
-        }
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
