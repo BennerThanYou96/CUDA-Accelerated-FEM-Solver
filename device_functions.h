@@ -16,6 +16,10 @@ __global__ void scaledVectorAdd(double* s, const double* r, const double* p, con
 __global__ void compute_p(double* p, const double* r, const double* v, const double beta, const double omega, const int vectorSize);
 __global__ void Jacobi_Solve(double* z, const double* jacobi_values, const double* r, const int vectorSize);
 
+__global__ void euclideanNorm(double* input_vector, double* result, int nonzeros);
+__global__ void inPlace_scaledConstant_VectorAdd(double* x, const double* p, const double alpha, const int vectorSize);
+__global__ void inPlace_scaledVectorAdd(double* p, const double* z, const double beta, const int vectorSize);
+
 // error check functions
 void checkCudaError(cudaError_t err, const char* msg);
 void checkCusparseError(cusparseStatus_t err, const char* msg);

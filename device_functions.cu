@@ -72,6 +72,47 @@ __global__ void SSOR_strict_lower(const int* in_row, const int* in_col, const do
     }
 }
 
+__global__ void euclideanNorm(double* input_vector, double* result, int nonzeros) {
+    __shared__ double partial_sum[CUDA_BLOCK_SIZE];
+    int idx = threadIdx.x + blockIdx.x * blockDim.x;
+
+    double local_sum = 0.0;
+    for (int i = idx; i < nonzeros; i += blockDim.x * gridDim.x) {
+        local_sum += input_vector[i] * input_vector[i];
+    }
+    partial_sum[threadIdx.x] = local_sum;
+
+    __syncthreads();
+
+    // Reduce partial sums within the block
+    for (int stride = blockDim.x / 2; stride > 0; stride /= 2) {
+        if (threadIdx.x < stride) {
+            partial_sum[threadIdx.x] += partial_sum[threadIdx.x + stride];
+        }
+        __syncthreads();
+    }
+
+    // Write block results to global memory
+    if (threadIdx.x == 0) {
+        atomicAdd(result, partial_sum[0]);
+    }
+}
+
+__global__ void inPlace_scaledConstant_VectorAdd(double* x, const double* p, const double alpha, const int vectorSize) {
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < vectorSize) {
+        x[idx] = x[idx] + alpha * p[idx];
+    }
+}
+
+// compute p_k+1 = z + beta*p_k
+__global__ void inPlace_scaledVectorAdd(double* p, const double* z, const double beta, const int vectorSize) {
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx < vectorSize) {
+        p[idx] = z[idx] + beta * p[idx];
+    }
+}
+
 // compute s = r + alpha*p scaled vector addition
 __global__ void scaledVectorAdd(double* s, const double* r, const double* p, const double alpha, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
