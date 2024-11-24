@@ -19,6 +19,7 @@ __global__ void Jacobi_Solve(double* z, const double* jacobi_values, const doubl
 __global__ void euclideanNorm(double* input_vector, double* result, int nonzeros);
 __global__ void inPlace_scaledConstant_VectorAdd(double* x, const double* p, const double alpha, const int vectorSize);
 __global__ void inPlace_scaledVectorAdd(double* p, const double* z, const double beta, const int vectorSize);
+__global__ void dotProduct(const double* a, const double* b, double* result, int size);
 
 // error check functions
 void checkCudaError(cudaError_t err, const char* msg);

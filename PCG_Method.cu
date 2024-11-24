@@ -106,40 +106,35 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     cudaMemset(d_result, 0, sizeof(double));
 
     //cublasDnrm2(cublasHandle, vectorSize, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
-    euclideanNorm << < gridSize, blockSize >> > (residualVector, d_result, vectorSize);
+    euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
     cudaMemcpy(&b_norm, d_result, sizeof(double), cudaMemcpyDeviceToHost);
+    cudaDeviceSynchronize();
     b_norm = sqrt(b_norm);
 
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
-
         // alpha_denominator  = p^T * A * p, done in two steps
         //step 1, A * p = matA_p_vector:
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "mat-vec multiplication failed");
         //step 2, p^T * (denominator_temp)
         cublasDdot(cublasHandle, vectorSize, p_vector, 1, matA_p_vector, 1, &alpha_denominator); // defines alpha denominator
+
         cudaDeviceSynchronize();
         alpha = alpha_numerator / alpha_denominator;
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
 
-        //cublasDaxpy(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
-        inPlace_scaledConstant_VectorAdd << < gridSize, blockSize >> > (bulkdata->d_xvec, p_vector, alpha, vectorSize);
+        cublasDaxpy(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
 
-        // define beta_denominator before updating vector r_k to r_(k+1)
-        cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_denominator); // beta_denominator = r_k^T * r_k
-
-        //cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
-        inPlace_scaledConstant_VectorAdd << < gridSize, blockSize >> > (residualVector, matA_p_vector, neg_alpha, vectorSize);
+        cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        //checkCublasError(cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm), "Norm calculation failed"); // handle, vector size, input vector, stride, output value (norm)
         cudaMemset(d_result, 0, sizeof(double));
-        euclideanNorm << < gridSize, blockSize >> > (residualVector, d_result, vectorSize);
+        euclideanNorm <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
         cudaMemcpy(&computedNorm, d_result, sizeof(double), cudaMemcpyDeviceToHost);
+        cudaDeviceSynchronize();
         computedNorm = sqrt(computedNorm);
 
         // Check convergence and break if threshold met, iterations exceeded, or divergence is detected
-        cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nConvergence achieved with norm: %.15f after %d iterations\n", computedNorm, iteration);
             break; // break out of while loop
@@ -174,14 +169,15 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
-        beta = beta_numerator / beta_denominator;
+        beta = beta_numerator / alpha_numerator; // alpha_numerator = beta_denominator, we can skip a calculation and an assignment by using alpha_numerator directly
 
-        // calculate p_k+1, requires two steps due to form p_k+1 = r_k+1 - beta*p_k
-        /*cublasDscal(cublasHandle, vectorSize, &beta, p_vector, 1);
-        cublasDaxpy(cublasHandle, vectorSize, &one, z_vector, 1, p_vector, 1);*/
-        inPlace_scaledVectorAdd << < gridSize, blockSize >> > (p_vector, z_vector, beta, vectorSize);
+        //calculate p_k+1 = r_k+1 - beta*p_k
+        inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
 
         iteration++; // count iterations to prevent endless loop
+        if (iteration >= 2) {
+            exit(EXIT_SUCCESS);
+        }
     }
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");

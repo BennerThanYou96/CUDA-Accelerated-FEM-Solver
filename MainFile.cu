@@ -32,7 +32,7 @@ char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
-char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
+char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
 int main() {
     int CG = 0;
@@ -49,8 +49,8 @@ int main() {
     int binaryWrite = 0;
 
     clock_t start, end; // timer variables
-    cusparseHandle_t cusparseHandle; // Declare a cusparseHandle_t variable
-    cublasHandle_t cublasHandle; // Declare a cublasHandle_t variable
+    cusparseHandle_t cusparseHandle;
+    cublasHandle_t cublasHandle;
     cusolverSpHandle_t cusolverHandle;
     create_handles(&cusparseHandle, &cublasHandle, &cusolverHandle);
 
@@ -83,7 +83,9 @@ int main() {
         read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
         read_coo_matrix(matrixFile, &bulkdata); // fill matrix with remaining data
         if (binaryWrite) {
+            printf("saving binary");
             coo_to_binary(writeFile, &bulkdata);
+            printf("binarysaved");
         }
     }
     end = clock();

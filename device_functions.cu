@@ -98,6 +98,40 @@ __global__ void euclideanNorm(double* input_vector, double* result, int nonzeros
     }
 }
 
+// Kernel to compute the dot product using partial sums NOT USED
+__global__ void dotProduct(const double* a, const double* b, double* result, int size) {
+    // Shared memory for partial sums
+    extern __shared__ double sharedSum[CUDA_BLOCK_SIZE];
+
+    int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    int tid = threadIdx.x;
+
+    // Initialize shared memory for this thread
+    sharedSum[tid] = 0.0;
+
+    // Accumulate dot product locally in shared memory
+    if (idx < size) {
+        sharedSum[tid] = a[idx] * b[idx];
+    }
+
+    // Synchronize threads in the block
+    __syncthreads();
+
+    // Perform reduction in shared memory to compute partial sum
+    for (int stride = blockDim.x / 2; stride > 0; stride /= 2) {
+        if (tid < stride) {
+            sharedSum[tid] += sharedSum[tid + stride];
+        }
+        __syncthreads();
+    }
+
+    // The first thread in the block writes the partial sum to global memory
+    if (tid == 0) {
+        atomicAdd(result, sharedSum[0]);
+    }
+}
+
+// NOT USED
 __global__ void inPlace_scaledConstant_VectorAdd(double* x, const double* p, const double alpha, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {

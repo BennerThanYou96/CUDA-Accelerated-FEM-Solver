@@ -251,7 +251,7 @@ int32 coo_to_binary(const char* filename, const FEAData* bulkdata) {
         printf("Unable to open file %s\n", filename);
         exit(EXIT_FAILURE);
     }
-
+    printf("ENTERED WRITE FUNCTION\n");
     MatrixEntry* m = bulkdata->matrix;
     const int32* row = m->row;
     const int32* col = m->col;
@@ -259,32 +259,32 @@ int32 coo_to_binary(const char* filename, const FEAData* bulkdata) {
     const int32 row_count = m->dim;
     const int32 col_count = m->dim;
     const int32 non_zero_count = m->nonzeros;
-
+    printf("made1\n");
     int32 memory_size = non_zero_count * (sizeof(int32) + sizeof(int32) + sizeof(real64)) + sizeof(int) * 3;
     int32 memory_location = 0;
     char* bulk = (char*)calloc(memory_size, 1);
-
+    printf("made2\n");
     /* Check that we got the memory. */
     if (!bulk) {
         return -1;
     }
-
+    printf("made3\n");
     memcpy(&(bulk[memory_location]), &row_count, sizeof(int32)); memory_location += sizeof(int32);
     memcpy(&(bulk[memory_location]), &col_count, sizeof(int32)); memory_location += sizeof(int32);
     memcpy(&(bulk[memory_location]), &non_zero_count, sizeof(int32)); memory_location += sizeof(int32);
-
+    printf("made4\n");
     for (int32 i = 0; i < non_zero_count; i++) {
         memcpy(&(bulk[memory_location]), &(row[i]), sizeof(int32)); memory_location += sizeof(int32);
         memcpy(&(bulk[memory_location]), &(col[i]), sizeof(int32)); memory_location += sizeof(int32);
         memcpy(&(bulk[memory_location]), &(value[i]), sizeof(real64)); memory_location += sizeof(real64);
     }
-
+    printf("made5\n");
     /* Check that we wrote to all bytes, not more or less. */
     if (memory_location != memory_size) {
         free(bulk);
         return -2;
     }
-
+    printf("made6\n");
     fwrite(bulk, memory_size, 1, file);
     printf("Binary file written to %s\n", filename);
     return 0;
