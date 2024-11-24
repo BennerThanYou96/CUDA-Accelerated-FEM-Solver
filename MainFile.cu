@@ -36,10 +36,10 @@ char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bin
 
 int main() {
     int CG = 0;
-    int JacobiPCG = 1;
-    int SSORPCG = 1;
-    int BIC = 0;
-    int JacobiBIC = 0;
+    int JacobiPCG = 0;
+    int SSORPCG = 0;
+    int BIC = 1;
+    int JacobiBIC = 1;
     int SSORBIC = 0;
 
     int RCM = 0;

@@ -49,21 +49,16 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     int iteration = 0, itermax = 100000;
     double neg_alpha; // used for residual calculation
     double one = 1.0; // used for p_k+1 calculation
-
-    printGPUMemoryUsage();
+    double* d_result;
+    cudaMalloc(&d_result, sizeof(double));
 
     // CUDA kernel configuration parameters
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
-    double* d_result;
-    cudaMalloc(&d_result, sizeof(double));
-    cudaMemset(d_result, 0, sizeof(double));
-    
-    euclideanNorm_kernel <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize); // calculate norm of b-vector, never changes
-    cudaMemcpy(&b_norm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
-    cudaDeviceSynchronize();
-    b_norm = sqrt(b_norm);
+    printGPUMemoryUsage();
+
+    euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
 
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r
@@ -81,14 +76,9 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        cudaMemset(d_result, 0, sizeof(double)); // reset global variable
-        euclideanNorm_kernel <<< gridSize, blockSize >>> (residualVector, d_result, vectorSize);
-        cudaMemcpy(&computedNorm, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
-        cudaDeviceSynchronize();
-        computedNorm = sqrt(computedNorm);
+        euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
 
         // Check convergence and break if threshold met
-        cudaDeviceSynchronize();
         if ((computedNorm/b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nConvergence achieved with norm: %lf after %d iterations\n", (computedNorm / b_norm), iteration);
             break; // break out of while loop

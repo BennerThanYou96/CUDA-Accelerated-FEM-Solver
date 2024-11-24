@@ -50,14 +50,16 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     int iteration = 0, itermax = 1000000;
     double neg_alpha, neg_omega;
     double one = 1.0;
-    
+    double* d_result;
+    cudaMalloc(&d_result, sizeof(double));
+
     // CUDA kernel configuration parameters
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
     printGPUMemoryUsage();
 
-    cublasDnrm2(cublasHandle, bulkdata->matrix->dim, bulkdata->d_bvector, 1, &b_norm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
+    euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
     while (1) {
@@ -73,7 +75,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         // step 4
         scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, residualVector, v_vector, neg_alpha, vectorSize); // s = r - alpha*v = r - alpha*A*p
         // step 5
-        cublasDnrm2(cublasHandle, vectorSize, s_vector, 1, &computedNorm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
+        euclideanNorm(gridSize, blockSize, s_vector, d_result, &computedNorm, vectorSize); // calculate norm of s-vector
         // Check convergence and break if threshold met, part of step 5
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
@@ -94,7 +96,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         // step 9
         scaledVectorAdd <<< gridSize, blockSize >>> (residualVector, s_vector, t_vector, neg_omega, vectorSize); // r = s - omega * t
         // step 10
-        cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
+        euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize); // calculate norm of residual vector
         // step 11
         cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronize call
         // Check convergence and break if threshold met, part of step 10

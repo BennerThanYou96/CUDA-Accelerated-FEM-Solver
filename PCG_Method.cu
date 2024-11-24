@@ -98,12 +98,10 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     int iteration = 0, itermax = 100000;
     double neg_alpha;
     double one = 1.0;
-
-    printGPUMemoryUsage();
-
     double* d_result;
     cudaMalloc(&d_result, sizeof(double));
 
+    printGPUMemoryUsage();
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
 
     while (1) {
