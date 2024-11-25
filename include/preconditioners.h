@@ -2,7 +2,7 @@
 #define PRECONDITIONERS_H
 
 #include "common_includes.h"
-#include "device_functions.h" // error check functions and cusparse object initialization
+#include "device_functions2.h" // error check functions and cusparse object initialization
 
 // Sort COO matrix entries before passing to CSR
 void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal);

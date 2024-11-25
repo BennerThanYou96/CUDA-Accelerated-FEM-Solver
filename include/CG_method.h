@@ -2,7 +2,7 @@
 #define CG_METHOD_H
 
 #include "common_includes.h"
-#include "device_functions.h" // error check functions and cusparse object initialization
+#include "device_functions2.h" // error check functions and cusparse object initialization
 
 int CG_method(cusparseHandle_t handle, cublasHandle_t cublashandle, FEAData* bulkdata);
 

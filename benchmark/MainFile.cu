@@ -15,7 +15,7 @@
 
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
+char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
 char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/stiffness_matrix_partial_beam_3600k_dof.txt";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
@@ -30,19 +30,24 @@ char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/mat_free_free.coo";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/b_free_free.b";
 
-char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
+//
+//char binaryFile[] = "86k_BinaryFormat.coo";
+//char vectorFile[] = "force_vector_86k_dof.txt";
+
 
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
 int main() {
     int CG = 0;
-    int JacobiPCG = 0;
+    int JacobiPCG = 1;
     int SSORPCG = 0;
-    int BIC = 1;
-    int JacobiBIC = 1;
-    int SSORBIC = 1;
+    int BIC = 0;
+    int JacobiBIC = 0;
+    int SSORBIC = 0;
 
-    int RCM = 0;
+    int RCM = 1;
     int binaryRead = 1;
 
     int RCMsave = 0;
@@ -67,7 +72,12 @@ int main() {
 
     start = clock();
     if (binaryRead) {
-        coo_from_binary(matrixFile, &bulkdata);
+        int err;
+        err = coo_from_binary(binaryFile, &bulkdata);
+        if (err) {
+            printf("Binary read error %d", err);
+            exit(EXIT_FAILURE);
+        }
         read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
 
         // count number of values in strict lower matrix for SSOR preconditioner

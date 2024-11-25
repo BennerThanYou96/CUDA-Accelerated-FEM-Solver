@@ -1,5 +1,5 @@
 #include <cuSOLVER_functions.h>
-#include <device_functions.h>
+#include <device_functions2.h>
 
 void checkCusolverError(cusolverStatus_t err, const char* msg) {
     if (err != CUSOLVER_STATUS_SUCCESS) {
@@ -85,20 +85,6 @@ void cuSOLVER_cholesky(cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
 
     // Copy result back to host
     cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, vectorSize * sizeof(double), cudaMemcpyDeviceToHost);
-}
-
-__global__ void reorderColumnIndicesKernel(int* d_reorderedColInd, const int* h_permutation, const int* d_csrColInd, int nonzeros) {
-    int idx = blockIdx.x * blockDim.x + threadIdx.x;
-    if (idx < nonzeros) {
-        d_reorderedColInd[idx] = h_permutation[d_csrColInd[idx]];
-    }
-}
-
-__global__ void reorderRowPointersKernel(int* d_newCsrRowPtr, const int* h_permutation, const int* h_csrRowPtr, int dim) {
-    int idx = blockIdx.x * blockDim.x + threadIdx.x;
-    if (idx < dim) {
-        d_newCsrRowPtr[h_permutation[idx]] = h_csrRowPtr[idx];
-    }
 }
 
 void save_RCM_file(char* filename, FEAData* bulkdata) {

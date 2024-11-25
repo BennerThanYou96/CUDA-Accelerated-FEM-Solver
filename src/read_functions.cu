@@ -246,47 +246,25 @@ int32 coo_to_binary(const char* filename, const FEAData* bulkdata) {
     * ...
     * |- int32 row[non_zero_count-1] -|- int32 col[non_zero_count-1] -|- real64 value[non_zero_count-1] -|
     */
-    FILE* file = fopen(filename, "wb");
-    if (!file) {
+    MatrixEntry *m = bulkdata->matrix;
+    FILE* fp = fopen(filename, "wb");
+    if (!fp) {
         printf("Unable to open file %s\n", filename);
         exit(EXIT_FAILURE);
     }
-    printf("ENTERED WRITE FUNCTION\n");
-    MatrixEntry* m = bulkdata->matrix;
-    const int32* row = m->row;
-    const int32* col = m->col;
-    const real64* value = m->value;
-    const int32 row_count = m->dim;
-    const int32 col_count = m->dim;
-    const int32 non_zero_count = m->nonzeros;
-    printf("made1\n");
-    int32 memory_size = non_zero_count * (sizeof(int32) + sizeof(int32) + sizeof(real64)) + sizeof(int) * 3;
-    int32 memory_location = 0;
-    char* bulk = (char*)calloc(memory_size, 1);
-    printf("made2\n");
-    /* Check that we got the memory. */
-    if (!bulk) {
-        return -1;
-    }
-    printf("made3\n");
-    memcpy(&(bulk[memory_location]), &row_count, sizeof(int32)); memory_location += sizeof(int32);
-    memcpy(&(bulk[memory_location]), &col_count, sizeof(int32)); memory_location += sizeof(int32);
-    memcpy(&(bulk[memory_location]), &non_zero_count, sizeof(int32)); memory_location += sizeof(int32);
-    printf("made4\n");
-    for (int32 i = 0; i < non_zero_count; i++) {
-        memcpy(&(bulk[memory_location]), &(row[i]), sizeof(int32)); memory_location += sizeof(int32);
-        memcpy(&(bulk[memory_location]), &(col[i]), sizeof(int32)); memory_location += sizeof(int32);
-        memcpy(&(bulk[memory_location]), &(value[i]), sizeof(real64)); memory_location += sizeof(real64);
-    }
-    printf("made5\n");
-    /* Check that we wrote to all bytes, not more or less. */
-    if (memory_location != memory_size) {
-        free(bulk);
-        return -2;
-    }
-    printf("made6\n");
-    fwrite(bulk, memory_size, 1, file);
-    printf("Binary file written to %s\n", filename);
+    int32 identifyer[] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    if (m->nonzeros < 0) return -1;
+    int32 actual_written_bytes = fwrite(identifyer, sizeof(identifyer), 1, fp);
+
+    actual_written_bytes = fwrite(&(m->dim), sizeof(int32), 1, fp);
+    actual_written_bytes = fwrite(&(m->dim), sizeof(int32), 1, fp);
+    actual_written_bytes = fwrite(&(m->nonzeros), sizeof(int32), 1, fp);
+    actual_written_bytes = fwrite(m->row, sizeof(int32) * m->nonzeros, 1, fp);
+    actual_written_bytes = fwrite(m->col, sizeof(int32) * m->nonzeros, 1, fp);
+    actual_written_bytes = fwrite(m->value, sizeof(real64) * m->nonzeros, 1, fp);
+    int32 file_size = ftell(fp);
+    if (file_size != ((sizeof(int32) * 2 + sizeof(real64)) * m->nonzeros + 40 + 12)) return -1;
+    fclose(fp);
     return 0;
 }
 
@@ -303,73 +281,57 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
     * |- int32 row[non_zero_count-1] -|- int32 col[non_zero_count-1] -|- real64 value[non_zero_count-1] -|
     */
     
-    FILE* file = fopen(filename, "rb");
-    if (!file) {
+    FILE* fp = fopen(filename, "rb");
+    if (!fp) {
         printf("Unable to open file %s\n", filename);
         exit(EXIT_FAILURE);
     }
-    if (!is_binary_content(file)) {
+    if (!is_binary_content(fp)) {
         printf("ASCII file detected, incorrect read type selected\n");
         exit(EXIT_FAILURE);
     }
 
     MatrixEntry* m = bulkdata->matrix;
-    /* Get the header first. */
-    char header[sizeof(int32) * 3];
-    int32 actual_read_bytes = fread(header, 1, sizeof(int32) * 3, file);
 
-    /* Check that we got the entire header. */
-    if (actual_read_bytes != (sizeof(int32) * 3)) return -1;
+    int32 identifyer[10];
+    int32 actual_read_bytes = fread(identifyer, sizeof(int32) * 10, 1, fp);
+    /* Check that we got the entire identifyer. */
+    if (!actual_read_bytes) return -1;
 
-    int32 header_row_count;
-    int32 header_col_count;
-    int32 header_non_zero_count;
+    int32 matrix_meta_data[3];
+    actual_read_bytes = fread(matrix_meta_data, sizeof(int32) * 3, 1, fp);
+    /* Check that we got the entire identifyer. */
+    if (!actual_read_bytes) return -2;
 
-    memcpy(&header_row_count, header, sizeof(int32));
-    memcpy(&header_col_count, &(header[sizeof(int32)]), sizeof(int32));
-    memcpy(&header_non_zero_count, &(header[sizeof(int32) * 2]), sizeof(int32));
+    /* Sanity check the matrix size and nnz. */
+    int32 header_row_count = matrix_meta_data[0];
+    int32 header_col_count = matrix_meta_data[1];
+    int32 header_non_zero_count = matrix_meta_data[2];
 
-    /* Sanity check header. */
-    if (header_row_count < 0) return -2;
-    if (header_col_count < 0) return -3;
-    if (header_non_zero_count < 0) return -4;
+    if (header_row_count < 0) return -3;
+    if (header_col_count < 0) return -4;
+    if (header_non_zero_count < 0) return -5;
 
-    char* bulk = (char*)calloc(header_non_zero_count, sizeof(int32) * 2 + sizeof(real64));
+    /* Read bulk to ram and verify reads. */
     int32* bulk_row = (int32*)calloc(header_non_zero_count, sizeof(int32));
+    if (!bulk_row) { return -6; }
+    size_t size = header_non_zero_count * sizeof(int32);
+    actual_read_bytes = fread(bulk_row, header_non_zero_count * sizeof(int32), 1, fp);
+    if (!actual_read_bytes) return -7;
+
     int32* bulk_col = (int32*)calloc(header_non_zero_count, sizeof(int32));
+    if (!bulk_col) { free(bulk_row); return -8; }
+    actual_read_bytes = fread(bulk_col, header_non_zero_count * sizeof(int32), 1, fp);
+    if (!actual_read_bytes) return -9;
+
     real64* bulk_value = (real64*)calloc(header_non_zero_count, sizeof(real64));
-
-    /* Check that we got the memory. */
-    if (!bulk) return -5;
-    if (!bulk_row) { free(bulk); return -6; }
-    if (!bulk_col) { free(bulk); free(bulk_row); return -7; }
-    if (!bulk_value) { free(bulk); free(bulk_row); free(bulk_col); return -8; }
-
-    actual_read_bytes = fread(bulk, 1, header_non_zero_count * (sizeof(int32) * 2 + sizeof(real64)), file);
-
-    /* Check that we got the entire bulk. */
-    if (actual_read_bytes != header_non_zero_count * (sizeof(int32) * 2 + sizeof(real64))) return -9;
-
-    int32 memory_location = 0;
-    for (int32 i = 0; i < header_non_zero_count; i++) {
-        memcpy(&(bulk_row[i]), &(bulk[memory_location]), sizeof(int32)); memory_location += sizeof(int32);
-        memcpy(&(bulk_col[i]), &(bulk[memory_location]), sizeof(int32)); memory_location += sizeof(int32);
-        memcpy(&(bulk_value[i]), &(bulk[memory_location]), sizeof(real64)); memory_location += sizeof(real64);
-    }
-
-    /* Check that we parsed all bytes. */
-    if (memory_location != actual_read_bytes) {
-        free(bulk);
-        free(bulk_row);
-        free(bulk_col);
-        free(bulk_value);
-        return -10;
-    }
+    if (!bulk_value) { free(bulk_row); free(bulk_col); return -10; }
+    actual_read_bytes = fread(bulk_value, header_non_zero_count * sizeof(real64), 1, fp);
+    if (!actual_read_bytes) return -11;
 
     /* Sanity check rows and cols. */
     for (int32 i = 0; i < header_non_zero_count; i++) {
         if (bulk_row[i] < 0 || bulk_col[i] < 0) {
-            free(bulk);
             free(bulk_row);
             free(bulk_col);
             free(bulk_value);
@@ -384,6 +346,6 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
 
     m->dim = header_row_count;
     m->nonzeros = header_non_zero_count;
-
+    fclose(fp);
     return 0;
 }

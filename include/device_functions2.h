@@ -1,5 +1,5 @@
-#ifndef DEVICE_HEADER_H
-#define DEVICE_HEADER_H
+#ifndef DEVICE_HEADER2_H
+#define DEVICE_HEADER2_H
 
 #include "common_includes.h"
 #include <math.h>

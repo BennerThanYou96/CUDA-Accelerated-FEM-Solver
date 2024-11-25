@@ -1,4 +1,4 @@
-#include <device_functions.h>
+#include <device_functions2.h>
 
 __device__ int globalCounter = 0; // Declare globalCounter as a device variable
 
