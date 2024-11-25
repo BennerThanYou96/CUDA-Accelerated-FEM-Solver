@@ -107,7 +107,7 @@ void euclideanNorm(dim3 gridSize, dim3 blockSize, double* vector, double* d_resu
 }
 
 // Kernel to compute the dot product using partial sums NOT USED
-__global__ void dotProduct(const double* __restrict__ a, const double* __restrict__ b, double* result, int size) {
+__global__ void dotProduct_kernel(const double* __restrict__ a, const double* __restrict__ b, double* result, int vectorSize) {
     // Shared memory for partial sums
     extern __shared__ double sharedSum[CUDA_BLOCK_SIZE];
 
@@ -118,7 +118,7 @@ __global__ void dotProduct(const double* __restrict__ a, const double* __restric
     sharedSum[tid] = 0.0;
 
     // Accumulate dot product locally in shared memory
-    if (idx < size) {
+    if (idx < vectorSize) {
         sharedSum[tid] = a[idx] * b[idx];
     }
 
@@ -137,6 +137,13 @@ __global__ void dotProduct(const double* __restrict__ a, const double* __restric
     if (tid == 0) {
         atomicAdd(result, sharedSum[0]);
     }
+}
+
+// wrapper function for dotProduct execution
+void dotProduct(dim3 gridSize, dim3 blockSize, double* vector1, double* vector2, double* d_result, double* h_result, int vectorSize) {
+    cudaMemset(d_result, 0, sizeof(double)); // reset global variable
+    dotProduct_kernel <<< gridSize, blockSize >>> (vector1, vector2, d_result, vectorSize);
+    cudaMemcpy(h_result, d_result, sizeof(double), cudaMemcpyDeviceToHost); // copy device result to host
 }
 
 // NOT USED
