@@ -99,7 +99,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
     printGPUMemoryUsage();
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
-    //cublasDnrm2(cublasHandle, bulkdata->matrix->dim, bulkdata->d_bvector, 1, &b_norm);
 
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
@@ -118,7 +117,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
-        //cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm);
+
         // Check convergence and break if threshold met, iterations exceeded, or divergence is detected
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nConvergence achieved with norm: %.15f after %d iterations\n", computedNorm, iteration);
@@ -158,10 +157,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
         //calculate p_k+1 = r_k+1 - beta*p_k
         inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
-
-        //cublasDscal(cublasHandle, vectorSize, &beta, p_vector, 1);
-        //cublasDaxpy(cublasHandle, vectorSize, &one, z_vector, 1, p_vector, 1);
-
 
         iteration++; // count iterations to prevent endless loop
         /*if (iteration >= 2) {
