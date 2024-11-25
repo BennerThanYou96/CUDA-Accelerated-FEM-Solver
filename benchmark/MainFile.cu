@@ -33,8 +33,8 @@ char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
 //
-//char binaryFile[] = "86k_BinaryFormat.coo";
-//char vectorFile[] = "force_vector_86k_dof.txt";
+//char binaryFile[] = "3600k_BinaryFormat.coo";
+//char vectorFile[] = "force_vector_3600k_dof.txt";
 
 
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
@@ -47,7 +47,7 @@ int main() {
     int JacobiBIC = 0;
     int SSORBIC = 0;
 
-    int RCM = 1;
+    int RCM = 0;
     int binaryRead = 1;
 
     int RCMsave = 0;
