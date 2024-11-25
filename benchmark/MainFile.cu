@@ -1,14 +1,14 @@
 ﻿#include <time.h>
 #include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
-#include "common_includes.h"
-#include "host_functions.h"
-#include "read_functions.h"
-#include "CG_method.h"
-#include "PCG_Method.h"
-#include "BiCGSTAB_Method.h"
-#include "Preconditioned_BiCGSTAB_Method.h"
-#include "preconditioners.h" // used for COO sorting before CSR conversion
-#include "cuSOLVER_functions.h"
+#include <common_includes.h>
+#include <host_functions.h>
+#include <read_functions.h>
+#include <CG_method.h>
+#include <PCG_Method.h>
+#include <BiCGSTAB_Method.h>
+#include <Preconditioned_BiCGSTAB_Method.h>
+#include <preconditioners.h> // used for COO sorting before CSR conversion
+#include <cuSOLVER_functions.h>
 //
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat3.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb3.mtx";

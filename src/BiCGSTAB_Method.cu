@@ -1,4 +1,4 @@
-#include "BiCGSTAB_Method.h"
+#include <BiCGSTAB_Method.h>
 
 int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData *bulkdata) {
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change

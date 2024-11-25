@@ -1,4 +1,4 @@
-#include "Preconditioned_BiCGSTAB_Method.h"
+#include <Preconditioned_BiCGSTAB_Method.h>
 
 int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change

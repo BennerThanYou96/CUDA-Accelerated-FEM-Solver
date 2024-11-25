@@ -1,4 +1,4 @@
-#include "PCG_Method.h"
+#include <PCG_Method.h>
 
 __global__ void fb_solve(const int* in_row, const int* in_col, const double* in_value, double* out_value, int* out_row, int* out_col, const int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;

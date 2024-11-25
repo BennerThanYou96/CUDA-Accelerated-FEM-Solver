@@ -1,4 +1,4 @@
-#include "host_functions.h"
+#include <host_functions.h>
 
 int calcCUDAcores(cudaDeviceProp devProp) // calculates number of CUDA cores based on architecture
 {

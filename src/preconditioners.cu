@@ -1,4 +1,4 @@
-#include "preconditioners.h"
+#include <preconditioners.h>
 
 void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal) {
     // Step 1: Create arrays for sorted values and permutation, permutation is used for sorting value array after row-column sort

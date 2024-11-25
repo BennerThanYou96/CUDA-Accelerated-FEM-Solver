@@ -1,5 +1,5 @@
-#include "cuSOLVER_functions.h"
-#include "device_functions.h"
+#include <cuSOLVER_functions.h>
+#include <device_functions.h>
 
 void checkCusolverError(cusolverStatus_t err, const char* msg) {
     if (err != CUSOLVER_STATUS_SUCCESS) {

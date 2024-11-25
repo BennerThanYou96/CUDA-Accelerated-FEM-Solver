@@ -1,4 +1,4 @@
-#include "CG_method.h"
+#include <CG_method.h>
 
 __global__ void b2(double* s, const double* r, const double* p, const double alpha, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
