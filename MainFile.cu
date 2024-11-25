@@ -9,7 +9,7 @@
 #include "Preconditioned_BiCGSTAB_Method.h"
 #include "preconditioners.h" // used for COO sorting before CSR conversion
 #include "cuSOLVER_functions.h"
-
+//
 //char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat3.mtx";
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb3.mtx";
 
@@ -40,7 +40,7 @@ int main() {
     int SSORPCG = 0;
     int BIC = 1;
     int JacobiBIC = 1;
-    int SSORBIC = 0;
+    int SSORBIC = 1;
 
     int RCM = 0;
     int binaryRead = 1;

@@ -77,7 +77,6 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         // step 5
         euclideanNorm(gridSize, blockSize, s_vector, d_result, &computedNorm, vectorSize); // calculate norm of s-vector
         // Check convergence and break if threshold met, part of step 5
-        cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("S-Vector convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
             checkCudaError(cudaMemcpy(bulkdata->host_result_vector, h_vector, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector"); // copy result from device to host
@@ -95,12 +94,12 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         scaledVectorAdd <<< gridSize, blockSize >>> (bulkdata->d_xvec, h_vector, s_vector, omega, vectorSize); // x = h + omega * s
         // step 9
         scaledVectorAdd <<< gridSize, blockSize >>> (residualVector, s_vector, t_vector, neg_omega, vectorSize); // r = s - omega * t
+        // step 11
+        cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronization in euclideanNorm function
         // step 10
         euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize); // calculate norm of residual vector
-        // step 11
-        cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronize call
-        // Check convergence and break if threshold met, part of step 10
         
+        // Check convergence and break if threshold met, part of step 10
         cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nResidual convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);

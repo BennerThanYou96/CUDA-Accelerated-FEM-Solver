@@ -64,7 +64,6 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCudaError(cudaMalloc(&kt_vector, vectorSize * sizeof(double)), "Failed to initialize kt_vector"); // defined in BiCGSTAB method
     checkCudaError(cudaMalloc(&a_vector, vectorSize * sizeof(double)), "Failed to allocate a_vector"); // intiialize a_vector
     checkCudaError(cudaMalloc(&y_vector, vectorSize * sizeof(double)), "Failed to allocate y_vector"); // intiialize a_vector
-    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
     checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_R_64F), "vecTempA_asMat descriptor failed"); // used for cusparse functions which require dense matrix
     checkCusparseError(cusparseCreateDnVec(&vecKS, vectorSize, ks_vector, CUDA_R_64F), "vecKS_asMat descriptor failed");
@@ -76,13 +75,13 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCusparseError(cusparseCreateDnVec(&vecV, vectorSize, v_vector, CUDA_R_64F), "matA_p_vector descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecT, vectorSize, t_vector, CUDA_R_64F), "vecT descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecS, vectorSize, s_vector, CUDA_R_64F), "vecS descriptor fail");
+    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
     // residualVector = r = b - A*x
     // assume x0 = 0, therefore r0 = b and p0 = r0 = b
     checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
     checkCudaError(cudaMemcpy(p_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector"); // p0 = r0 = b
     checkCudaError(cudaMemcpy(r_hat_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to r_hat"); // p0 = r0 = r_hat = b
-
     checkCudaError(cudaMemset(v_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
 
     // temp variables for while loop
@@ -143,7 +142,6 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, residualVector, v_vector, neg_alpha, vectorSize); // s = r - alpha*v
         euclideanNorm(gridSize, blockSize, s_vector, d_result, &computedNorm, vectorSize); // calculate norm of s-vector
         // step 6, check convergence and break if threshold met
-        cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("S-Vector convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
             // copy result from device to host
@@ -173,13 +171,12 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         scaledVectorAdd <<< gridSize, blockSize >>> (bulkdata->d_xvec, h_vector, z_vector, omega, vectorSize); // x = h + omega * z
         // step 11
         scaledVectorAdd <<< gridSize, blockSize >>> (residualVector, s_vector, t_vector, neg_omega, vectorSize); // r = s - omega * t
+        // step 13
+        cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronization in euclidean norm
         // step 12
         euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize); // calculate norm of residual vector
-        // step 13
-        cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronize call
 
         // Check convergence and break if threshold met, part of step 12
-        cudaDeviceSynchronize();
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("Residual convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
             // copy result from device to host
