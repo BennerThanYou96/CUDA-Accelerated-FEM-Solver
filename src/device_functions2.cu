@@ -29,7 +29,7 @@ void resetGlobalCounter() {
     printf("Global device counter reset\n");
 }
 
-__global__ void diagonal_inverse_coo_kernel(const int* in_row, const int* in_col, const double* in_value, double* out_value, int* out_row, int* out_col, const int nonzeros) {
+__global__ void diagonal_inverse_coo_kernel(const int* __restrict__ in_row, const int* __restrict__ in_col, const double* __restrict__ in_value, double* __restrict__ out_value, int* __restrict__ out_row, int* __restrict__ out_col, const int nonzeros) {
     int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
     if (idx < nonzeros) { // Ensure we don't go out of bounds
@@ -72,7 +72,7 @@ __global__ void SSOR_strict_lower(const int* in_row, const int* in_col, const do
     }
 }
 
-__global__ void euclideanNorm_kernel(double* input_vector, double* result, int nonzeros) {
+__global__ void euclideanNorm_kernel(double* __restrict__ input_vector, double* result, int nonzeros) {
     __shared__ double partial_sum[CUDA_BLOCK_SIZE];
     int idx = threadIdx.x + blockIdx.x * blockDim.x;
 
@@ -107,7 +107,7 @@ void euclideanNorm(dim3 gridSize, dim3 blockSize, double* vector, double* d_resu
 }
 
 // Kernel to compute the dot product using partial sums NOT USED
-__global__ void dotProduct(const double* a, const double* b, double* result, int size) {
+__global__ void dotProduct(const double* __restrict__ a, const double* __restrict__ b, double* result, int size) {
     // Shared memory for partial sums
     extern __shared__ double sharedSum[CUDA_BLOCK_SIZE];
 
@@ -140,7 +140,7 @@ __global__ void dotProduct(const double* a, const double* b, double* result, int
 }
 
 // NOT USED
-__global__ void inPlace_scaledConstant_VectorAdd(double* x, const double* p, const double alpha, const int vectorSize) {
+__global__ void inPlace_scaledConstant_VectorAdd(double* __restrict__ x, const double* __restrict__ p, const double alpha, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
         x[idx] = x[idx] + alpha * p[idx];
@@ -148,7 +148,7 @@ __global__ void inPlace_scaledConstant_VectorAdd(double* x, const double* p, con
 }
 
 // compute p_k+1 = z + beta*p_k
-__global__ void inPlace_scaledVectorAdd(double* p, const double* z, const double beta, const int vectorSize) {
+__global__ void inPlace_scaledVectorAdd(double* __restrict__ p, const double* __restrict__ z, const double beta, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
         p[idx] = z[idx] + beta * p[idx];
@@ -156,7 +156,7 @@ __global__ void inPlace_scaledVectorAdd(double* p, const double* z, const double
 }
 
 // compute s = r + alpha*p scaled vector addition
-__global__ void scaledVectorAdd(double* s, const double* r, const double* p, const double alpha, const int vectorSize) {
+__global__ void scaledVectorAdd(double* __restrict__ s, const double* __restrict__ r, const double* __restrict__ p, const double alpha, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
         s[idx] = r[idx] + alpha * p[idx];
@@ -164,7 +164,7 @@ __global__ void scaledVectorAdd(double* s, const double* r, const double* p, con
 }
 
 // compute p = r - beta * (p - omega*v) scaled vector addition
-__global__ void compute_p(double* p, const double* r, const double* v, const double beta, const double omega, const int vectorSize) {
+__global__ void compute_p(double* __restrict__ p, const double* __restrict__ r, const double* __restrict__ v, const double beta, const double omega, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
        p[idx] = r[idx] + beta * (p[idx] - omega*v[idx]);
@@ -172,7 +172,7 @@ __global__ void compute_p(double* p, const double* r, const double* v, const dou
 }
 
 // compute p = r - beta * (p - omega*v) scaled vector addition
-__global__ void Jacobi_Solve(double* z, const double* jacobi_values, const double* r, const int vectorSize) {
+__global__ void Jacobi_Solve(double* __restrict__ z, const double* __restrict__ jacobi_values, const double* __restrict__ r, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {
         z[idx] = r[idx] * jacobi_values[idx];
