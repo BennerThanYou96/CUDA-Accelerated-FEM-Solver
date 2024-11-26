@@ -371,3 +371,38 @@ void printGPUMemoryUsage() {
     printf("  Free Memory: %.2f MB\n", freeMem / (1024.0 * 1024.0));
     printf("  Used Memory: %.2f MB\n\n", usedMem / (1024.0 * 1024.0));
 }
+
+// debug functions
+void printDeviceArray_double(double* array, int arraySize, int limit) {
+    double* temp = (double*)malloc(arraySize * sizeof(double));
+    cudaMemcpy(temp, array, arraySize * sizeof(double), cudaMemcpyDeviceToHost);
+    printf("\n");
+    for (int i = 0; i < limit; i++) {
+        printf("%lf\n", temp[i]);
+    }
+    printf("\n");
+}
+
+void printDeviceArray_int(int* array, int arraySize, int limit) {
+    int* temp = (int*)malloc(arraySize * sizeof(int));
+    cudaMemcpy(temp, array, arraySize * sizeof(int), cudaMemcpyDeviceToHost);
+    printf("\n");
+    for (int i = 0; i < limit; i++) {
+        printf("%d\n", temp[i]);
+    }
+    printf("\n");
+}
+
+void printMatData(int* row, int* col, double* value, int arraySize, int limit) {
+    int* rows = (int*)malloc(arraySize * sizeof(int));
+    int* cols = (int*)malloc(arraySize * sizeof(int));
+    double* values = (double*)malloc(arraySize * sizeof(double));
+    cudaMemcpy(rows, row, arraySize * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(cols, col, arraySize * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(values, value, arraySize * sizeof(double), cudaMemcpyDeviceToHost);
+    printf("\n");
+    for (int i = 0; i < limit; i++) {
+        printf("%d %d %d\n", rows[i], cols[i], values[i]);
+    }
+    printf("\n");
+}

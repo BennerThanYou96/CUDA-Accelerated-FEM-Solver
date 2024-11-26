@@ -137,7 +137,7 @@ void read_coo_matrix(const char* filename, FEAData* bulkdata) {
     int nonzeros = count_lines(file);  // Count non-zero entries (lines)
     MatrixEntry* matrix = bulkdata->matrix;
     matrix->nonzeros = nonzeros;
-    printf("\nSquare Dimension: %d, Non-zeros: %d\n", matrix->dim, nonzeros);
+    printf("\nDegrees of freedom: %d, Non-zeros: %d\n", matrix->dim, nonzeros);
 
     // Allocate memory for the matrix data
     matrix->row = (int*)malloc(nonzeros * sizeof(int));

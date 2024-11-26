@@ -27,12 +27,24 @@
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/b_free_free.b";
 
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/250k/250kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/250k/250kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/500k/500kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/500k/500kMat.coo";
+
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kVec.b";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/2000k/2000kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/2000k/2000kMat.coo";
 
 //char binaryFile[] = "3600k_BinaryFormat.coo";
 //char vectorFile[] = "force_vector_3600k_dof.txt";
@@ -41,18 +53,24 @@ char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bi
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
 int main() {
-    int CG = 0;
+    /*int CG = 1;
     int JacobiPCG = 1;
+    int SSORPCG = 1;
+    int BIC = 1;
+    int JacobiBIC = 0;
+    int SSORBIC = 0;*/
+
+    int CG = 0;
+    int JacobiPCG = 0;
     int SSORPCG = 0;
     int BIC = 0;
-    int JacobiBIC = 0;
-    int SSORBIC = 0;
+    int JacobiBIC = 1;
+    int SSORBIC = 1;
 
-    int RCM = 0;
     int binaryRead = 1;
-
-    int RCMsave = 0;
     int binaryWrite = 0;
+    int RCM = 0;
+    int RCMsave = 0;
 
 
     clock_t start, end; // timer variables
@@ -65,7 +83,7 @@ int main() {
     printf("Initial device memory state:");
     printGPUMemoryUsage();
 
-    cudaProfilerStop();
+    //cudaProfilerStop();
     FEAData bulkdata; // store all data in a single struct to pass into functions later on
     bulkdata.matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // Allocate matrix struct memory
     if (bulkdata.matrix == NULL) {
@@ -82,10 +100,11 @@ int main() {
             exit(EXIT_FAILURE);
         }
         read_b_vector(vectorFile, &bulkdata, binaryRead); // fill vector with data and set matrix dim
+        printf("\n\nDegrees of freedom: %d, Non-zeros: %d\n\n", bulkdata.matrix->dim, bulkdata.matrix->nonzeros);
 
         // count number of values in strict lower matrix for SSOR preconditioner
         int strict_lower_mat_count = 0;
-        for (int i = 0 - 1; i < bulkdata.matrix->nonzeros; i++) {
+        for (int i = 0; i < bulkdata.matrix->nonzeros; i++) {
             if (bulkdata.matrix->row[i] > bulkdata.matrix->col[i]) {
                 strict_lower_mat_count++;
             }
@@ -123,7 +142,7 @@ int main() {
         RCM_sort(cusparseHandle, cusolverHandle, &bulkdata, RCMsave);
         printf("Reverse Cuthill-McKee algorithm complete. Converting to CSR.\n");
 
-        // resort the newly reordered matrix and create new CSR index array
+        // re-sort the newly reordered matrix and create new CSR index array
         sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
         checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
         printf("CSR conversion complete\n\n\n");

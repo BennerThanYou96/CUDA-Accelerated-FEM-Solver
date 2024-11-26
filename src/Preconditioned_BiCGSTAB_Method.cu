@@ -65,6 +65,13 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCudaError(cudaMalloc(&a_vector, vectorSize * sizeof(double)), "Failed to allocate a_vector"); // intiialize a_vector
     checkCudaError(cudaMalloc(&y_vector, vectorSize * sizeof(double)), "Failed to allocate y_vector"); // intiialize a_vector
 
+    // residualVector = r = b - A*x
+    // assume x0 = 0, therefore r0 = b and p0 = r0 = b
+    checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
+    checkCudaError(cudaMemcpy(p_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector"); // p0 = r0 = b
+    checkCudaError(cudaMemcpy(r_hat_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to r_hat"); // p0 = r0 = r_hat = b
+    checkCudaError(cudaMemset(v_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
+
     checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_R_64F), "vecTempA_asMat descriptor failed"); // used for cusparse functions which require dense matrix
     checkCusparseError(cusparseCreateDnVec(&vecKS, vectorSize, ks_vector, CUDA_R_64F), "vecKS_asMat descriptor failed");
     checkCusparseError(cusparseCreateDnVec(&vecKT, vectorSize, kt_vector, CUDA_R_64F), "vecKT_asMat descriptor failed");
@@ -77,12 +84,6 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCusparseError(cusparseCreateDnVec(&vecS, vectorSize, s_vector, CUDA_R_64F), "vecS descriptor fail");
     checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
-    // residualVector = r = b - A*x
-    // assume x0 = 0, therefore r0 = b and p0 = r0 = b
-    checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
-    checkCudaError(cudaMemcpy(p_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector"); // p0 = r0 = b
-    checkCudaError(cudaMemcpy(r_hat_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to r_hat"); // p0 = r0 = r_hat = b
-    checkCudaError(cudaMemset(v_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
 
     // temp variables for while loop
     double alpha_denominator, omega_numerator, omega_denominator;

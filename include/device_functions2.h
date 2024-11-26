@@ -43,4 +43,9 @@ void initialize_cusparse_descriptors(FEAData* bulkdata, cusparseHandle_t handle,
     cusparseDnVecDescr_t* vecY, double alpha, double beta, void** dBuffer, size_t* bufferSize);
 void printGPUMemoryUsage();
 
+//debug functions
+void printDeviceArray_double(double* array, int arraySize, int limit);
+void printDeviceArray_int(int* array, int arraySize, int limit);
+void printMatData(int* row, int* col, double* value, int arraySize, int limit);
+
 #endif

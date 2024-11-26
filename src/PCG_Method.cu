@@ -100,8 +100,8 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     printGPUMemoryUsage();
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
 
-    cudaProfilerStart();
-    nvtxRangePush("Region of Interest"); // Start profiling
+    //cudaProfilerStart();
+    //nvtxRangePush("Region of Interest"); // Start profiling
 
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
@@ -167,8 +167,8 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
             exit(EXIT_SUCCESS);
         }*/
     }
-    nvtxRangePop(); // End profiling
-    cudaProfilerStop();  // Stop profiling
+    //nvtxRangePop(); // End profiling
+    //cudaProfilerStop();  // Stop profiling
 
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
