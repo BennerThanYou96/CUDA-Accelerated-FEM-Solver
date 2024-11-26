@@ -8,6 +8,10 @@
 #include <cublas_v2.h> // basic linear algebra functions
 #include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
 
+// for profiling only. Comment out otherwise. Include cudaProfilerStop in main when profiling.
+#include <nvtx3/nvToolsExt.h>
+#include <cuda_profiler_api.h>
+
 typedef struct { // Sparse matrix struct
     int* row;
     int* col;

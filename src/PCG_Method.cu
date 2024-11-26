@@ -100,6 +100,9 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     printGPUMemoryUsage();
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
 
+    cudaProfilerStart();
+    nvtxRangePush("Region of Interest"); // Start profiling
+
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
@@ -116,7 +119,8 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
+        //euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
+        cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm);
 
         // Check convergence and break if threshold met, iterations exceeded, or divergence is detected
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
@@ -152,7 +156,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         }
 
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
-
         cudaDeviceSynchronize();
         beta = beta_numerator / alpha_numerator; // alpha_numerator = beta_denominator, we can skip a calculation and an assignment by using alpha_numerator directly
 
@@ -160,10 +163,13 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
 
         iteration++; // count iterations to prevent endless loop
-        /*if (iteration >= 2) {
+       /* if (iteration >= 2) {
             exit(EXIT_SUCCESS);
         }*/
     }
+    nvtxRangePop(); // End profiling
+    cudaProfilerStop();  // Stop profiling
+
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
 

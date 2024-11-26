@@ -106,7 +106,7 @@ void euclideanNorm(dim3 gridSize, dim3 blockSize, double* vector, double* d_resu
     *computedNorm = sqrt(*computedNorm);
 }
 
-// Kernel to compute the dot product using partial sums NOT USED
+// Kernel to compute the dot product using partial sums NOT USED, MUCH SLOWER THAN NVIDIA IMPLEMENTATION
 __global__ void dotProduct_kernel(const double* __restrict__ a, const double* __restrict__ b, double* result, int vectorSize) {
     // Shared memory for partial sums
     extern __shared__ double sharedSum[CUDA_BLOCK_SIZE];
@@ -139,7 +139,7 @@ __global__ void dotProduct_kernel(const double* __restrict__ a, const double* __
     }
 }
 
-// wrapper function for dotProduct execution
+// wrapper function for dotProduct execution NOT USED, MUCH SLOWER THAN NVIDIA IMPLEMENTATION
 void dotProduct(dim3 gridSize, dim3 blockSize, double* vector1, double* vector2, double* d_result, double* h_result, int vectorSize) {
     cudaMemset(d_result, 0, sizeof(double)); // reset global variable
     dotProduct_kernel <<< gridSize, blockSize >>> (vector1, vector2, d_result, vectorSize);
