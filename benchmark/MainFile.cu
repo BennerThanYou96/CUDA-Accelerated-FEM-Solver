@@ -1,5 +1,4 @@
-﻿#include <time.h>
-#include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
+﻿#include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
 #include <common_includes.h>
 #include <host_functions.h>
 #include <read_functions.h>
@@ -31,17 +30,17 @@ char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/250k/250kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/250k/250kMat.coo";
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/500k/500kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/500k/500kMat.coo";
-
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kVec.b";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kMat.coo";
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/2000k/2000kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/2000k/2000kMat.coo";
@@ -61,11 +60,11 @@ int main() {
     int SSORBIC = 0;*/
 
     int CG = 0;
-    int JacobiPCG = 0;
+    int JacobiPCG = 1;
     int SSORPCG = 0;
     int BIC = 0;
-    int JacobiBIC = 1;
-    int SSORBIC = 1;
+    int JacobiBIC = 0;
+    int SSORBIC = 0;
 
     int binaryRead = 1;
     int binaryWrite = 0;

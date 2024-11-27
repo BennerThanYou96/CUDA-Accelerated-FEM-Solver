@@ -7,6 +7,7 @@
 #include <stdlib.h> // malloc, calloc, and free
 #include <cublas_v2.h> // basic linear algebra functions
 #include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
+#include <time.h>
 
 // for profiling only. Comment out otherwise. Include cudaProfilerStop in main when profiling.
 //#include <nvtx3/nvToolsExt.h>
