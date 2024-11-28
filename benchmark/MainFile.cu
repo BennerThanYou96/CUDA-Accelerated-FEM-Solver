@@ -45,7 +45,7 @@ int main() {
     int SSORPCG = 0;
     int BIC = 0;
     int JacobiBIC = 1;
-    int SSORBIC = 1;
+    int SSORBIC = 0;
 
     int binaryRead = 1;
     int binaryWrite = 0;
@@ -217,6 +217,5 @@ int main() {
     printf("\n\n%.2f MB of GPU memory not freed\n", (double_freeMemStart - double_freeMemEnd));
 
     printf("\n------program success------\n");
-    //system("pause"); // Waits for any key press before closing
     return 0;
 }

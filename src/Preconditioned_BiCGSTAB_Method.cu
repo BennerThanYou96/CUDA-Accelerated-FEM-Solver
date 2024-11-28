@@ -1,5 +1,23 @@
 #include <Preconditioned_BiCGSTAB_Method.h>
 
+void create_r_hat(double* r_hat_vector, int vectorSize) {
+    double* vector = (double*)malloc(vectorSize * sizeof(double));
+    if (vector == NULL) {
+        perror("Failed to allocate random r_hat memory");
+        exit(EXIT_FAILURE);
+    }
+
+    // Seed the random number generator
+    srand((unsigned int)time(NULL));
+
+    // Fill the vector with random doubles between -1 and 1
+    for (int i = 0; i < vectorSize; i++) {
+        vector[i] = ((double)rand() / RAND_MAX) * 2.0 - 1.0;
+    }
+    checkCudaError(cudaMemcpy(r_hat_vector, vector, vectorSize * sizeof(double), cudaMemcpyHostToDevice), "Failed to copy to r_hat"); // p0 = r0 = r_hat = b
+    free(vector);
+}
+
 int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
     cusparseDnVecDescr_t vecinput, vecoutput; // These used to create the buffersize. vecX points to null_vec, vecY points to host_result_vector.
@@ -92,7 +110,6 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCusparseError(cusparseCreateDnVec(&vecS, vectorSize, s_vector, CUDA_R_64F), "vecS descriptor fail");
     checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
-
     // temp variables for while loop
     double alpha_denominator, omega_numerator, omega_denominator;
     int iteration = 0, itermax = 100000;
@@ -105,18 +122,16 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
-
     // create buffer and analysis for triangular solve function
     checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &one, matL, vecS, vecKS, CUDA_R_64F, CUSPARSE_SPSV_ALG_DEFAULT, spSVtriangular, &bufferSize), "cuSparse Buffer Error");
-
     // allocate memory for buffer
     cudaMalloc(&b_triangular, bufferSize);
-
     // perform analysis for triangular solve
     checkCusparseError(cusparseSpSV_analysis(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &one, matL, vecS, vecKS, CUDA_R_64F, CUSPARSE_SPSV_ALG_DEFAULT, spSVtriangular, b_triangular), "cuSparse Analysis Error");
 
     printGPUMemoryUsage();
 
+    //create_r_hat(r_hat_vector, vectorSize);
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize); // calculate norm of b-vector, never changes
     cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
