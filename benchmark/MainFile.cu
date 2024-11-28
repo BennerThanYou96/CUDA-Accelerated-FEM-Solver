@@ -9,68 +9,51 @@
 #include <preconditioners.h> // used for COO sorting before CSR conversion
 #include <cuSOLVER_functions.h>
 
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat3.mtx";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb3.mtx";
-
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
-
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/mat_free_free.coo";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Thermal/Set_1/b_free_free.b";
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Structural/Set_1/mat_free_free.coo";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Structural/Set_1/b_free_free.b";
-
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_1/Set_1/mat_free_free.coo";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_1/Set_1/b_free_free.b";
-//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/mat_free_free.coo";
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Adjoint_2/Set_1/b_free_free.b";
-
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/force_vector_86k_dof.txt";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
-
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/3600k_dof/force_vector_3600k_dof.txt";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/3600k_BinaryFormat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/250k/250kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/250k/250kMat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/500k/500kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/500k/500kMat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/1000k/1000kMat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/2000k/2000kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/24-11-26_Test_Matrices/2000k/2000kMat.coo";
-
-//char binaryFile[] = "3600k_BinaryFormat.coo";
-//char vectorFile[] = "force_vector_3600k_dof.txt";
-
-
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
 
+
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/force_vector_86k_dof.txt";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86k_BinaryFormat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/500k/500kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/500k/500kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/force_vector_3600k_dof.txt";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600k_BinaryFormat.coo";
+
+
 int main() {
-    /*int CG = 1;
-    int JacobiPCG = 1;
+    /*int CG = 0;
+    int JacobiPCG = 0;
     int SSORPCG = 1;
-    int BIC = 1;
+    int BIC = 0;
     int JacobiBIC = 0;
     int SSORBIC = 0;*/
 
     int CG = 0;
-    int JacobiPCG = 1;
+    int JacobiPCG = 0;
     int SSORPCG = 0;
     int BIC = 0;
-    int JacobiBIC = 0;
-    int SSORBIC = 0;
+    int JacobiBIC = 1;
+    int SSORBIC = 1;
 
     int binaryRead = 1;
     int binaryWrite = 0;
     int RCM = 0;
     int RCMsave = 0;
 
+    size_t freeMemStart, freeMemEnd, totalMem;
+    cudaMemGetInfo(&freeMemStart, &totalMem);
 
     clock_t start, end; // timer variables
     cusparseHandle_t cusparseHandle;
@@ -84,7 +67,7 @@ int main() {
 
     //cudaProfilerStop();
     FEAData bulkdata; // store all data in a single struct to pass into functions later on
-    bulkdata.matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // Allocate matrix struct memory
+    bulkdata.matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // Allocate matrix struct memorys
     if (bulkdata.matrix == NULL) {
         printf("Memory allocation failed\n");
         exit(EXIT_FAILURE);
@@ -119,11 +102,13 @@ int main() {
             printf("binarysaved");
         }
     }
-    end = clock();
-    printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
-
     bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
+    end = clock();
+
+    printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    cudaMemGetInfo(&freeMemEnd, &totalMem);
+    printf("%.2f MB of GPU memory used\n", (freeMemStart - freeMemEnd) / (1024.0 * 1024.0));
 
     unsigned long long int dim = (unsigned long long int)bulkdata.matrix->dim;
     unsigned long long int result = dim * dim;
@@ -225,6 +210,11 @@ int main() {
     // destroy handles and free memory
     destroy_handles(cusparseHandle, cublasHandle, cusolverHandle);
     freeFEAdataStruct(&bulkdata);
+
+    cudaMemGetInfo(&freeMemEnd, &totalMem);
+    double double_freeMemStart = freeMemStart / (1024.0 * 1024.0);
+    double double_freeMemEnd = freeMemEnd / (1024.0 * 1024.0);
+    printf("\n\n%.2f MB of GPU memory not freed\n", (double_freeMemStart - double_freeMemEnd));
 
     printf("\n------program success------\n");
     //system("pause"); // Waits for any key press before closing

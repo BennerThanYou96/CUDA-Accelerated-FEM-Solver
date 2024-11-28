@@ -32,6 +32,9 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     // create A-matrix and buffer cusparse descriptors, vecinput and vecoutput just used for buffer size definition
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
 
+    size_t freeMemStart, freeMemEnd, totalMem;
+    cudaMemGetInfo(&freeMemStart, &totalMem);
+
     switch (preconType) { // select preconditioner
         case JACOBI:
             printf("\nInitializing Jacobi Preconditioner\n");
@@ -48,6 +51,8 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
             exit(EXIT_FAILURE);
     }
     cudaDeviceSynchronize();
+    cudaMemGetInfo(&freeMemEnd, &totalMem);
+    printf("%.2f MB of GPU memory used for preconditioner\n", (freeMemStart - freeMemEnd) / (1024.0 * 1024.0));
 
     checkCudaError(cudaMalloc(&residualVector, vectorSize * sizeof(double)), "Failed to allocate residualVector");
     checkCudaError(cudaMalloc(&p_vector, vectorSize * sizeof(double)), "Failed to allocate p_vector");
@@ -66,10 +71,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     size_t bufferSize_forward = 0, bufferSize_backward = 0;
     void *b_forward = nullptr, *b_backward = nullptr;
     cusparseSpSVDescr_t spSVforward = NULL, spSVbackward = NULL;
-    cusparseSpSV_createDescr(&spSVforward);
-    cusparseSpSV_createDescr(&spSVbackward);
-
-    create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, b_forward, spSVbackward, bufferSize_backward, b_backward, matL, vecRes, vecTempA, vecZ);
 
     // CUDA kernel configuration parameters
     dim3 blockSize(CUDA_BLOCK_SIZE);
@@ -80,6 +81,9 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         Jacobi_Solve <<< gridSize, blockSize >>> (z_vector, L_matrix->d_matC_value, residualVector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
         break;
     case SSOR:
+        cusparseSpSV_createDescr(&spSVforward);
+        cusparseSpSV_createDescr(&spSVbackward);
+        create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, &b_forward, spSVbackward, bufferSize_backward, &b_backward, matL, vecRes, vecTempA, vecZ);
         triangular_solve(cusparseHandle, matL, vecZ, vecRes, vecTempA, spSVforward, spSVbackward); // solve M*z_(k+1) = r_(k+1) for z with forward backwards solve
         break;
     }
@@ -196,6 +200,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     cudaFree(p_vector);
     cudaFree(matA_p_vector);
     cudaFree(z_vector);
+
 
     cudaFree(L_matrix->d_matC_row);
     cudaFree(L_matrix->d_matC_col);

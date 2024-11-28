@@ -335,7 +335,7 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
             free(bulk_row);
             free(bulk_col);
             free(bulk_value);
-            return -11;
+            return -12;
         }
     }
 

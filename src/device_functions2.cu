@@ -201,8 +201,8 @@ void solveSparseTriangularSystem(cusparseHandle_t cusparseHandle, cusparseConstS
         spSVDescr), "Cusparse Solve Error");
 }
 
-void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cusparseSpSVDescr_t spSVforward, size_t bufferSize_forward, void* b_forward, cusparseSpSVDescr_t spSVbackward,
-    size_t bufferSize_backward, void* b_backward, cusparseSpMatDescr_t matL, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTempA, cusparseDnVecDescr_t vecZ) {
+void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cusparseSpSVDescr_t spSVforward, size_t bufferSize_forward, void** b_forward, cusparseSpSVDescr_t spSVbackward,
+    size_t bufferSize_backward, void** b_backward, cusparseSpMatDescr_t matL, cusparseDnVecDescr_t vecRes, cusparseDnVecDescr_t vecTempA, cusparseDnVecDescr_t vecZ) {
 
     double alpha = 1.0;
     // Perform analysis for forward solve
@@ -218,7 +218,7 @@ void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cuspar
         &bufferSize_forward), "cuSparse Buffer Error");
     
     // Allocate memory for buffer
-    checkCudaError(cudaMalloc(&b_forward, bufferSize_forward), "Failed to allocate forward buffer");
+    checkCudaError(cudaMalloc(b_forward, bufferSize_forward), "Failed to allocate forward buffer");
     
     // Perform analysis for forward solve
     checkCusparseError(cusparseSpSV_analysis(cusparseHandle,
@@ -230,7 +230,7 @@ void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cuspar
         CUDA_R_64F,
         CUSPARSE_SPSV_ALG_DEFAULT,
         spSVforward,
-        b_forward), "Forwards analysis error");
+        *b_forward), "Forwards analysis error");
 
     // Step 2: Buffer size and analysis for backward solve (L^T * z = a)
     checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle,
@@ -245,7 +245,7 @@ void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cuspar
         &bufferSize_backward), "cuSparse Buffer Error");
 
     // Allocate memory for buffer
-    checkCudaError(cudaMalloc(&b_backward, bufferSize_backward), "Failed to allocate backward buffer");
+    checkCudaError(cudaMalloc(b_backward, bufferSize_backward), "Failed to allocate backward buffer");
 
     // Perform analysis for backward solve
     checkCusparseError(cusparseSpSV_analysis(cusparseHandle,
@@ -257,7 +257,7 @@ void create_triangular_solve_descriptors(cusparseHandle_t cusparseHandle, cuspar
         CUDA_R_64F,
         CUSPARSE_SPSV_ALG_DEFAULT,
         spSVbackward,
-        b_backward), "Backwards analysis error");
+        *b_backward), "Backwards analysis error");
 }
 
 // this function performs a forwards-backwards solve with a lower triangular matrix using SpSV function set.

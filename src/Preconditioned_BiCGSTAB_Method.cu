@@ -32,6 +32,11 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     L_matrix->matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // allocate host-side matrix memory
     cusparseSpMatDescr_t matL; // cusparse descriptor for lower triangular matrix
 
+    size_t bufferSize_forward = 0, bufferSize_backward = 0, buffersize_triangular = 0;
+    void* b_forward = nullptr, * b_backward = nullptr, * b_triangular = nullptr;
+    cusparseSpSVDescr_t spSVforward = NULL, spSVbackward = NULL, spSVtriangular = NULL;
+    cusparseSpSV_createDescr(&spSVtriangular);
+
     printf("\n------begin Preconditioned BiCGSTAB method------\n");
     // create matrix and buffer cusparse descriptors
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
@@ -45,6 +50,9 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         // preconMatrixC is actually the matrix (D+L)*sqrt(D^-1) for the SSOR preconditioner
         printf("\nInitializing SSOR Preconditioner\n");
         SSOR_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
+        cusparseSpSV_createDescr(&spSVforward);
+        cusparseSpSV_createDescr(&spSVbackward);
+        create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, &b_forward, spSVbackward, bufferSize_backward, &b_backward, matL, vecRes, vecTempA, vecZ);
         iteration_print = 50;
         break;
     default:
@@ -97,14 +105,6 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     dim3 blockSize(CUDA_BLOCK_SIZE);
     dim3 gridSize((vectorSize + blockSize.x - 1) / blockSize.x);
 
-    size_t bufferSize_forward = 0, bufferSize_backward = 0, buffersize_triangular = 0;
-    void *b_forward = nullptr, *b_backward = nullptr, *b_triangular = nullptr;
-    cusparseSpSVDescr_t spSVforward = NULL, spSVbackward = NULL, spSVtriangular = NULL;
-    cusparseSpSV_createDescr(&spSVforward);
-    cusparseSpSV_createDescr(&spSVbackward);
-    cusparseSpSV_createDescr(&spSVtriangular);
-
-    create_triangular_solve_descriptors(cusparseHandle, spSVforward, bufferSize_forward, &b_forward, spSVbackward, bufferSize_backward, &b_backward, matL, vecRes, vecTempA, vecZ);
 
     // create buffer and analysis for triangular solve function
     checkCusparseError(cusparseSpSV_bufferSize(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &one, matL, vecS, vecKS, CUDA_R_64F, CUSPARSE_SPSV_ALG_DEFAULT, spSVtriangular, &bufferSize), "cuSparse Buffer Error");
