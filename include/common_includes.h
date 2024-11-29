@@ -1,6 +1,14 @@
 #ifndef COMMON_INCLUDES_H
 #define COMMON_INCLUDES_H
 
+#define OUTPUT_DATA
+
+#ifdef OUTPUT_DATA
+    #include <stdio.h>
+    #include <string.h>
+#endif
+
+
 #include <cuda_runtime.h>
 #include <cusparse.h> // CUDA sparse matrix functions
 #include <device_launch_parameters.h> // not necessary but removes red underline from blockID, blockDim, threadIdx

@@ -135,6 +135,24 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize); // calculate norm of b-vector, never changes
     cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
+    #ifdef OUTPUT_DATA
+        char fileSize[] = "86k";
+        char filename[256];
+        char* method;
+        switch (preconType) {
+        case JACOBI:
+            method = "Jacobi";
+            break;
+        case SSOR:
+            method = "SSOR";
+            break;
+        }
+        snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sBIC.txt", fileSize, method);
+        double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
+        double* time_array = (double*)malloc(vectorSize * sizeof(double));
+        clock_t start = clock(), end;
+    #endif
+
     while (1) {
         // step 1
         switch (preconType) {
@@ -157,6 +175,12 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         // step 5
         scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, residualVector, v_vector, neg_alpha, vectorSize); // s = r - alpha*v
         euclideanNorm(gridSize, blockSize, s_vector, d_result, &computedNorm, vectorSize); // calculate norm of s-vector
+
+        #ifdef OUTPUT_DATA
+                iteration_array[iteration] = (computedNorm / b_norm); // append to convergence array for graphing later
+                time_array[iteration] = (double)(clock() - start) / CLOCKS_PER_SEC;
+        #endif
+
         // step 6, check convergence and break if threshold met
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("S-Vector convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
@@ -215,6 +239,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         }
         if (isnan(computedNorm)) {
             printf("Error: Norm is NaN! Iteration: %d\n", iteration);
+            //return 0;
             exit(EXIT_FAILURE);
         }
         // step 14
@@ -274,6 +299,12 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     free(L_matrix->matrix); // Free the matrix struct itself
 
     free(L_matrix);
+
+    #ifdef OUTPUT_DATA
+        saveConvergenceValuesToFile(filename, iteration_array, time_array, iteration + 1);
+        free(iteration_array);
+        free(time_array);
+    #endif
 
     printf("\n------end Preconditioned BiCGSTAB method------\n");
     return iteration;

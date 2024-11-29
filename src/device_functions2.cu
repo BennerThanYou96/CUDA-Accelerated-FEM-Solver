@@ -406,3 +406,22 @@ void printMatData(int* row, int* col, double* value, int arraySize, int limit) {
     }
     printf("\n");
 }
+
+// defined here, as this is the only file which all methods include
+void saveConvergenceValuesToFile(const char* filename, const double* convergence, const double* times, size_t iterations) {
+    // Open the file for writing
+    FILE* file = fopen(filename, "w");
+    if (file == NULL) {
+        perror("Error opening file");
+        return;
+    }
+
+    // Write the values to the file
+    for (size_t i = 0; i < iterations; ++i) {
+        fprintf(file, "%.15f %.15f\n", convergence[i], times[i]);
+    }
+
+    // Close the file
+    fclose(file);
+    printf("\nConvergence values saved to %s\n", filename);
+}

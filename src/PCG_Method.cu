@@ -107,6 +107,24 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     //cudaProfilerStart();
     //nvtxRangePush("Region of Interest"); // Start profiling
 
+    #ifdef OUTPUT_DATA
+        char fileSize[] = "86k";
+        char filename[256];
+        char *method;
+        switch (preconType) {
+        case JACOBI:
+            method = "Jacobi";
+            break;
+        case SSOR:
+            method = "SSOR";
+            break;
+        }
+        snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sPCG.txt", fileSize, method);
+        double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
+        double* time_array = (double*)malloc(vectorSize * sizeof(double));
+        clock_t start = clock(), end;
+    #endif
+
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
@@ -125,6 +143,11 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         //euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
         cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm);
+
+        #ifdef OUTPUT_DATA
+            iteration_array[iteration] = (computedNorm / b_norm); // append to convergence array for graphing later
+            time_array[iteration] = (double)(clock() - start) / CLOCKS_PER_SEC;
+        #endif
 
         // Check convergence and break if threshold met, iterations exceeded, or divergence is detected
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
@@ -213,6 +236,12 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     free(L_matrix->matrix); // Free the matrix struct itself
 
     free(L_matrix);
+
+    #ifdef OUTPUT_DATA
+        saveConvergenceValuesToFile(filename, iteration_array, time_array, iteration+1);
+        free(iteration_array);
+        free(time_array);
+    #endif
 
     printf("\n------end PCG method------\n");
     return iteration;

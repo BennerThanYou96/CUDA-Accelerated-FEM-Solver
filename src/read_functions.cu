@@ -280,7 +280,8 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
     * ...
     * |- int32 row[non_zero_count-1] -|- int32 col[non_zero_count-1] -|- real64 value[non_zero_count-1] -|
     */
-    
+    printf("\n---------- beginning matrix read ----------\n");
+
     FILE* fp = fopen(filename, "rb");
     if (!fp) {
         printf("Unable to open file %s\n", filename);
@@ -347,5 +348,6 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
     m->dim = header_row_count;
     m->nonzeros = header_non_zero_count;
     fclose(fp);
+    printf("\n---------- matrix read complete ----------\n");
     return 0;
 }

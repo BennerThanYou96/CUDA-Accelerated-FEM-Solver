@@ -1,12 +1,5 @@
 #include <CG_method.h>
 
-__global__ void b2(double* s, const double* r, const double* p, const double alpha, const int vectorSize) {
-    int idx = blockIdx.x * blockDim.x + threadIdx.x;
-    if (idx < vectorSize) {
-        s[idx] = r[idx] + alpha * p[idx];
-    }
-}
-
 int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata) {
     // create cuSparse variables, these are essentially copies of our matrix/vector data used for cuSparse functions
     cusparseSpMatDescr_t matA; // this is the matrix read from file, does not change
@@ -60,6 +53,13 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
 
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
 
+    #ifdef OUTPUT_DATA
+        char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_CG.txt";
+        double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
+        double* time_array = (double*)malloc(vectorSize * sizeof(double));
+        clock_t start = clock(), end;
+    #endif;
+
     while (1) {
         cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
@@ -78,6 +78,11 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
         euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
 
+        #ifdef OUTPUT_DATA
+                iteration_array[iteration] = (computedNorm / b_norm); // append to convergence array for graphing later
+                time_array[iteration] = (double)(clock() - start) / CLOCKS_PER_SEC;
+        #endif        
+        
         // Check convergence and break if threshold met
         if ((computedNorm/b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nConvergence achieved with norm: %lf after %d iterations\n", (computedNorm / b_norm), iteration);
@@ -135,6 +140,12 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     cudaFree(residualVector);
     cudaFree(p_vector);
     cudaFree(matA_p_vector);
+
+    #ifdef OUTPUT_DATA
+        saveConvergenceValuesToFile(filename, iteration_array, time_array, iteration + 1);
+        free(iteration_array);
+        free(time_array);
+    #endif
 
     printf("\n------end CG method------\n");
     return iteration;

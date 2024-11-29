@@ -62,6 +62,13 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
     cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
+    #ifdef OUTPUT_DATA
+        char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_BiCGSTAB.txt";
+        double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
+        double* time_array = (double*)malloc(vectorSize * sizeof(double));
+        clock_t start = clock(), end;
+    #endif
+
     while (1) {
         // step 1, v = matA_p_vector
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vecV, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*p mat-vec multiplication failed"); // v = A*p
@@ -76,6 +83,12 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, residualVector, v_vector, neg_alpha, vectorSize); // s = r - alpha*v = r - alpha*A*p
         // step 5
         euclideanNorm(gridSize, blockSize, s_vector, d_result, &computedNorm, vectorSize); // calculate norm of s-vector
+
+        #ifdef OUTPUT_DATA
+                iteration_array[iteration] = (computedNorm / b_norm); // append to convergence array for graphing later
+                time_array[iteration] = (double)(clock() - start) / CLOCKS_PER_SEC;
+        #endif
+
         // Check convergence and break if threshold met, part of step 5
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("S-Vector convergence achieved with norm: %lf after %d iterations\n", computedNorm, iteration);
@@ -122,6 +135,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         }
         if (isnan(computedNorm)) {
             printf("Error: Norm is NaN!\n");
+            //return 0;
             exit(EXIT_FAILURE);
         }
         // step 12
@@ -152,6 +166,12 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     cudaFree(s_vector);
     cudaFree(t_vector);
     cudaFree(h_vector);
+
+    #ifdef OUTPUT_DATA
+        saveConvergenceValuesToFile(filename, iteration_array, time_array, iteration + 1);
+        free(iteration_array);
+        free(time_array);
+    #endif
 
 	printf("\n------end BiCGSTAB method------\n");
     return iteration;

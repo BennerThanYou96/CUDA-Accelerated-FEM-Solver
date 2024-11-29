@@ -1,5 +1,57 @@
 #include <preconditioners.h>
 
+#include <thrust/device_vector.h>
+#include <thrust/sort.h>
+#include <thrust/iterator/zip_iterator.h>
+#include <algorithm>
+
+void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal) {
+    // Wrap raw device pointers with Thrust device vectors
+    thrust::device_vector<int> cooRow(d_cooRow, d_cooRow + nnz);
+    thrust::device_vector<int> cooCol(d_cooCol, d_cooCol + nnz);
+    thrust::device_vector<double> cooVal(d_cooVal, d_cooVal + nnz);
+
+    // Use Thrust to sort by row, then by column within rows
+    thrust::sort_by_key(
+        thrust::make_zip_iterator(thrust::make_tuple(cooRow.begin(), cooCol.begin())),
+        thrust::make_zip_iterator(thrust::make_tuple(cooRow.end(), cooCol.end())),
+        cooVal.begin());
+
+    // Copy the sorted data back to the raw device pointers
+    cudaMemcpy(d_cooRow, thrust::raw_pointer_cast(cooRow.data()), nnz * sizeof(int), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(d_cooCol, thrust::raw_pointer_cast(cooCol.data()), nnz * sizeof(int), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(d_cooVal, thrust::raw_pointer_cast(cooVal.data()), nnz * sizeof(double), cudaMemcpyDeviceToDevice);
+}
+//
+//void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal) {
+//    int chunk_size = 1000000;
+//    int num_chunks = (nnz + chunk_size - 1) / chunk_size; // Calculate the number of chunks
+//
+//    for (int chunk = 0; chunk < num_chunks; ++chunk) {
+//        // Determine the start and end indices for this chunk
+//        int start = chunk * chunk_size;
+//        int end = ((chunk + 1) * chunk_size < nnz) ? (chunk + 1) * chunk_size : nnz;
+//
+//        // Wrap the chunk with Thrust device vectors
+//        thrust::device_vector<int> chunkRow(d_cooRow + start, d_cooRow + end);
+//        thrust::device_vector<int> chunkCol(d_cooCol + start, d_cooCol + end);
+//        thrust::device_vector<double> chunkVal(d_cooVal + start, d_cooVal + end);
+//
+//        // Sort the chunk by row and column
+//        thrust::sort_by_key(
+//            thrust::make_zip_iterator(thrust::make_tuple(chunkRow.begin(), chunkCol.begin())),
+//            thrust::make_zip_iterator(thrust::make_tuple(chunkRow.end(), chunkCol.end())),
+//            chunkVal.begin());
+//
+//        // Copy the sorted chunk back to the original arrays
+//        cudaMemcpy(d_cooRow + start, thrust::raw_pointer_cast(chunkRow.data()), (end - start) * sizeof(int), cudaMemcpyDeviceToDevice);
+//        cudaMemcpy(d_cooCol + start, thrust::raw_pointer_cast(chunkCol.data()), (end - start) * sizeof(int), cudaMemcpyDeviceToDevice);
+//        cudaMemcpy(d_cooVal + start, thrust::raw_pointer_cast(chunkVal.data()), (end - start) * sizeof(double), cudaMemcpyDeviceToDevice);
+//    }
+//
+//    // After sorting individual chunks, a final merge step is required (not shown here).
+//}
+
 void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal) {
     // Step 1: Create arrays for sorted values and permutation, permutation is used for sorting value array after row-column sort
     int* d_permutation;
@@ -23,7 +75,8 @@ void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz,
     checkCusparseError(cusparseXcoosort_bufferSizeExt(cusparseHandle, rows, cols, nnz, d_cooRow, d_cooCol, &bufferSize), "Failed to determine buffer size for COO sorting");
 
     // Allocate the buffer memory needed for sorting
-    checkCudaError(cudaMalloc(&d_buffer, bufferSize), "Failed to allocate buffer for sorting");
+    //checkCudaError(cudaMalloc(&d_buffer, bufferSize), "Failed to allocate buffer for sorting");
+    checkCudaError(cudaMallocManaged(&d_buffer, bufferSize), "Failed to allocate managed buffer for sorting");
 
     // Step 4: Create an identity permutation array to retain initial order
     checkCusparseError(cusparseCreateIdentityPermutation(cusparseHandle, nnz, d_permutation), "Failed to create identity permutation");

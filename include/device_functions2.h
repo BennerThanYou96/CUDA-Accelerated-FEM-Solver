@@ -47,5 +47,6 @@ void printGPUMemoryUsage();
 void printDeviceArray_double(double* array, int arraySize, int limit);
 void printDeviceArray_int(int* array, int arraySize, int limit);
 void printMatData(int* row, int* col, double* value, int arraySize, int limit);
+void saveConvergenceValuesToFile(const char* filename, const double* convergence, const double* times, size_t iterations);
 
 #endif
