@@ -104,11 +104,17 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     printGPUMemoryUsage();
     euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
 
-    //cudaProfilerStart();
-    //nvtxRangePush("Region of Interest"); // Start profiling
-
+    #ifdef PROFILING
+        cudaProfilerStart();
+        nvtxRangePush("Region of Interest"); // Start profiling
+    #endif
     #ifdef OUTPUT_DATA
-        char fileSize[] = "86k";
+        //char fileSize[] = "86k";
+        //char fileSize[] = "250k";
+        //char fileSize[] = "500k";
+        //char fileSize[] = "1000k";
+        //char fileSize[] = "2000k
+        char fileSize[] = "3600k";
         char filename[256];
         char *method;
         switch (preconType) {
@@ -190,13 +196,16 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
 
         iteration++; // count iterations to prevent endless loop
-       /* if (iteration >= 2) {
+        #ifdef LARGE_PROFILING
+        if (iteration >= 2) {
             exit(EXIT_SUCCESS);
-        }*/
+        }
+        #endif
     }
-    //nvtxRangePop(); // End profiling
-    //cudaProfilerStop();  // Stop profiling
-
+    #ifdef PROFILING
+        nvtxRangePop(); // End profiling
+        cudaProfilerStop();  // Stop profiling
+    #endif
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
 

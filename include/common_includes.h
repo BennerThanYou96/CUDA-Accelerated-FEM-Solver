@@ -1,13 +1,18 @@
 #ifndef COMMON_INCLUDES_H
 #define COMMON_INCLUDES_H
 
-#define OUTPUT_DATA
+//#define OUTPUT_DATA
+//#define PROFILING
+//#define LARGE_PROFILING
 
 #ifdef OUTPUT_DATA
     #include <stdio.h>
     #include <string.h>
 #endif
-
+#ifdef PROFILING
+    #include <nvtx3/nvToolsExt.h>
+    #include <cuda_profiler_api.h>
+#endif
 
 #include <cuda_runtime.h>
 #include <cusparse.h> // CUDA sparse matrix functions
@@ -17,9 +22,6 @@
 #include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
 #include <time.h>
 
-// for profiling only. Comment out otherwise. Include cudaProfilerStop in main when profiling.
-//#include <nvtx3/nvToolsExt.h>
-//#include <cuda_profiler_api.h>
 
 typedef struct { // Sparse matrix struct
     int* row;

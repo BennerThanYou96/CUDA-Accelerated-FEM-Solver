@@ -79,12 +79,26 @@ int main() {
     int JacobiBIC = 0;
     int SSORBIC = 0;*/
 
-    int CG = 1;
+    /*int CG = 0;
     int JacobiPCG = 0;
     int SSORPCG = 0;
     int BIC = 0;
+    int JacobiBIC = 1;
+    int SSORBIC = 1;*/
+
+    int CG = 0;
+    int JacobiPCG = 1;
+    int SSORPCG = 0;
+    int BIC = 0;
     int JacobiBIC = 0;
-    int SSORBIC = 1;
+    int SSORBIC = 0;
+
+    /*int CG = 1;
+    int JacobiPCG = 1;
+    int SSORPCG = 1;
+    int BIC = 1;
+    int JacobiBIC = 1;
+    int SSORBIC = 1;*/
 
     int binaryRead = 1;
     int binaryWrite = 0;
@@ -104,7 +118,10 @@ int main() {
     printf("Initial device memory state:");
     printGPUMemoryUsage();
 
-    //cudaProfilerStop();
+    #ifdef PROFILING
+        cudaProfilerStop();
+    #endif
+
     FEAData bulkdata; // store all data in a single struct to pass into functions later on
     bulkdata.matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // Allocate matrix struct memorys
     if (bulkdata.matrix == NULL) {
@@ -171,8 +188,6 @@ int main() {
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
     end = clock();
     printf("CSR conversion completed in %lf seconds\n\n\n", ((double)(end - start) / CLOCKS_PER_SEC));
-
-    //exit(EXIT_FAILURE);
 
     if (RCM != 0) {
         printf("Applying reverse Cuthill-McKee algorithm\n");

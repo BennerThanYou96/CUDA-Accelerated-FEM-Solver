@@ -97,6 +97,14 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCudaError(cudaMemcpy(p_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector"); // p0 = r0 = b
     checkCudaError(cudaMemcpy(r_hat_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to r_hat"); // p0 = r0 = r_hat = b
     checkCudaError(cudaMemset(v_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(z_vector, 0, vectorSize * sizeof(double)), "Failed to reset z_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(h_vector, 0, vectorSize * sizeof(double)), "Failed to reset h_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(s_vector, 0, vectorSize * sizeof(double)), "Failed to reset s_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(t_vector, 0, vectorSize * sizeof(double)), "Failed to reset t_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(ks_vector, 0, vectorSize * sizeof(double)), "Failed to reset ks_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(kt_vector, 0, vectorSize * sizeof(double)), "Failed to reset kt_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(a_vector, 0, vectorSize * sizeof(double)), "Failed to reset a_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemset(y_vector, 0, vectorSize * sizeof(double)), "Failed to reset y_vector"); // initialize to 0 for first call
 
     checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_R_64F), "vecTempA_asMat descriptor failed"); // used for cusparse functions which require dense matrix
     checkCusparseError(cusparseCreateDnVec(&vecKS, vectorSize, ks_vector, CUDA_R_64F), "vecKS_asMat descriptor failed");
@@ -136,7 +144,12 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
     #ifdef OUTPUT_DATA
-        char fileSize[] = "86k";
+        //char fileSize[] = "86k";
+        //char fileSize[] = "250k";
+        //char fileSize[] = "500k";
+        //char fileSize[] = "1000k";
+        //char fileSize[] = "2000k";
+        char fileSize[] = "3600k";
         char filename[256];
         char* method;
         switch (preconType) {

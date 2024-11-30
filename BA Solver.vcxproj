@@ -309,7 +309,7 @@
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
       <CodeGeneration>compute_86,sm_86</CodeGeneration>
-      <FastMath>true</FastMath>
+      <FastMath>false</FastMath>
       <Include>./include</Include>
     </CudaCompile>
   </ItemDefinitionGroup>
