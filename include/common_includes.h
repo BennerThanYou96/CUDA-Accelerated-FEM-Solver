@@ -1,6 +1,7 @@
 #ifndef COMMON_INCLUDES_H
 #define COMMON_INCLUDES_H
 
+#define CMD
 //#define OUTPUT_DATA
 //#define PROFILING
 //#define LARGE_PROFILING

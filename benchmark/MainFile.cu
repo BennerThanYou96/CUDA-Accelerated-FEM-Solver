@@ -71,13 +71,62 @@ void saveVec(const char* filename, const double* convergence, size_t iterations)
     printf("\nConvergence values saved to %s\n", filename);
 }
 
+#ifdef CMD
+#include <string.h> // required for strcmp
+int main(int argc, char* argv[]) {
+    if (argc < 3) {
+        printf("Usage: %s <vector_file> <matrix_file> [--CG] [--JacobiPCG] [--SSORPCG] [--BIC] [--JacobiBIC] [--SSORBIC]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    // Parse required arguments
+    char* matrixFile = argv[1];
+    char* vectorFile = argv[2];
+
+    // Default method flags to off
+    int CG = 0, JacobiPCG = 0, SSORPCG = 0, BIC = 0, JacobiBIC = 0, SSORBIC = 0;
+
+    // Parse optional arguments
+    for (int i = 3; i < argc; i++) {
+        if (strcmp(argv[i], "--CG") == 0) {
+            CG = 1;
+        }
+        else if (strcmp(argv[i], "--JacobiPCG") == 0) {
+            JacobiPCG = 1;
+        }
+        else if (strcmp(argv[i], "--SSORPCG") == 0) {
+            SSORPCG = 1;
+        }
+        else if (strcmp(argv[i], "--BIC") == 0) {
+            BIC = 1;
+        }
+        else if (strcmp(argv[i], "--JacobiBIC") == 0) {
+            JacobiBIC = 1;
+        }
+        else if (strcmp(argv[i], "--SSORBIC") == 0) {
+            SSORBIC = 1;
+        }
+        else {
+            printf("Unknown option: %s\n", argv[i]);
+            return EXIT_FAILURE;
+        }
+    }
+
+    // Print parsed arguments for debugging
+    printf("Matrix file: %s\n", matrixFile);
+    printf("Vector file: %s\n", vectorFile);
+    printf("Methods: CG=%d, JacobiPCG=%d, SSORPCG=%d, BIC=%d, JacobiBIC=%d, SSORBIC=%d\n",
+        CG, JacobiPCG, SSORPCG, BIC, JacobiBIC, SSORBIC);
+#endif
+
+#ifndef CMD
 int main() {
-    /*int CG = 1;
+    int CG = 1;
     int JacobiPCG = 1;
     int SSORPCG = 1;
     int BIC = 1;
     int JacobiBIC = 0;
-    int SSORBIC = 0;*/
+    int SSORBIC = 0;
 
     /*int CG = 0;
     int JacobiPCG = 0;
@@ -86,19 +135,13 @@ int main() {
     int JacobiBIC = 1;
     int SSORBIC = 1;*/
 
-    int CG = 0;
-    int JacobiPCG = 1;
-    int SSORPCG = 0;
-    int BIC = 0;
-    int JacobiBIC = 0;
-    int SSORBIC = 0;
-
     /*int CG = 1;
     int JacobiPCG = 1;
     int SSORPCG = 1;
     int BIC = 1;
     int JacobiBIC = 1;
     int SSORBIC = 1;*/
+#endif
 
     int binaryRead = 1;
     int binaryWrite = 0;
@@ -200,12 +243,6 @@ int main() {
         printf("CSR conversion complete\n\n\n");
     }
 
-    /* for (int i = 0; i < 20; i++) {
-         printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
-     }
-     for (int i = bulkdata.matrix->nonzeros-1; i > bulkdata.matrix->nonzeros-20; i--) {
-         printf("%d %d %lf\n", bulkdata.matrix->row[i], bulkdata.matrix->col[i], bulkdata.matrix->value[i]);
-     }*/
      //_______________ CUDA _____________________
     double CG_time = 0, JACOBIPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
     int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
@@ -252,15 +289,6 @@ int main() {
         SSORbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
         printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", SSORbicgstab_time);
     }
-
-    //int maxiter = NULL, miniter = NULL;
-    //for (int i = 0; i < 100; i++) {
-    //    start = clock();
-    //    JACOBIBICiter += Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
-    //    end = clock();
-    //    JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    //    printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", JACOBIbicgstab_time);
-    //}
 
     printf("\n");
     if (CG) { printf("CG: %lf seconds   %d iterations\n", CG_time, CGiter); }

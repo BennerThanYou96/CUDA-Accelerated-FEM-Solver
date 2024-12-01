@@ -197,7 +197,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
         iteration++; // count iterations to prevent endless loop
         #ifdef LARGE_PROFILING
-        if (iteration >= 2) {
+        if (iteration >= 50) {
             exit(EXIT_SUCCESS);
         }
         #endif

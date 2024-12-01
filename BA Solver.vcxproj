@@ -199,7 +199,7 @@
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
       <CodeGeneration>compute_86,sm_86</CodeGeneration>
-      <FastMath>true</FastMath>
+      <FastMath>false</FastMath>
       <Include>./include</Include>
     </CudaCompile>
   </ItemDefinitionGroup>
@@ -220,8 +220,9 @@
     </Link>
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
-      <CodeGeneration>compute_86,sm_86</CodeGeneration>
-      <FastMath>true</FastMath>
+      <CodeGeneration>compute_61,sm_61;compute_75,sm_75;compute_86,sm_86
+</CodeGeneration>
+      <FastMath>false</FastMath>
       <Include>./include</Include>
     </CudaCompile>
   </ItemDefinitionGroup>
@@ -243,7 +244,7 @@
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
       <CodeGeneration>compute_52,sm_52</CodeGeneration>
-      <FastMath>true</FastMath>
+      <FastMath>false</FastMath>
       <Include>./include</Include>
     </CudaCompile>
   </ItemDefinitionGroup>
@@ -265,7 +266,7 @@
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
       <CodeGeneration>compute_75,sm_75</CodeGeneration>
-      <FastMath>true</FastMath>
+      <FastMath>false</FastMath>
       <Include>./include</Include>
     </CudaCompile>
   </ItemDefinitionGroup>
@@ -287,7 +288,7 @@
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
       <CodeGeneration>compute_86,sm_86</CodeGeneration>
-      <FastMath>true</FastMath>
+      <FastMath>false</FastMath>
       <Include>./include</Include>
     </CudaCompile>
   </ItemDefinitionGroup>
@@ -359,7 +360,7 @@
     <CudaCompile>
       <TargetMachinePlatform>64</TargetMachinePlatform>
       <CodeGeneration>compute_86,sm_86</CodeGeneration>
-      <FastMath>true</FastMath>
+      <FastMath>false</FastMath>
       <Include>./include</Include>
     </CudaCompile>
     <CudaLink>
