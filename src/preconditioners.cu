@@ -5,11 +5,11 @@
 #include <thrust/iterator/zip_iterator.h>
 #include <algorithm>
 
-void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal) {
+void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, real* d_cooVal) {
     // Wrap raw device pointers with Thrust device vectors
     thrust::device_vector<int> cooRow(d_cooRow, d_cooRow + nnz);
     thrust::device_vector<int> cooCol(d_cooCol, d_cooCol + nnz);
-    thrust::device_vector<double> cooVal(d_cooVal, d_cooVal + nnz);
+    thrust::device_vector<real> cooVal(d_cooVal, d_cooVal + nnz);
 
     // Use Thrust to sort by row, then by column within rows
     thrust::sort_by_key(
@@ -20,10 +20,10 @@ void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_
     // Copy the sorted data back to the raw device pointers
     cudaMemcpy(d_cooRow, thrust::raw_pointer_cast(cooRow.data()), nnz * sizeof(int), cudaMemcpyDeviceToDevice);
     cudaMemcpy(d_cooCol, thrust::raw_pointer_cast(cooCol.data()), nnz * sizeof(int), cudaMemcpyDeviceToDevice);
-    cudaMemcpy(d_cooVal, thrust::raw_pointer_cast(cooVal.data()), nnz * sizeof(double), cudaMemcpyDeviceToDevice);
+    cudaMemcpy(d_cooVal, thrust::raw_pointer_cast(cooVal.data()), nnz * sizeof(real), cudaMemcpyDeviceToDevice);
 }
 //
-//void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal) {
+//void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, real* d_cooVal) {
 //    int chunk_size = 1000000;
 //    int num_chunks = (nnz + chunk_size - 1) / chunk_size; // Calculate the number of chunks
 //
@@ -35,7 +35,7 @@ void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_
 //        // Wrap the chunk with Thrust device vectors
 //        thrust::device_vector<int> chunkRow(d_cooRow + start, d_cooRow + end);
 //        thrust::device_vector<int> chunkCol(d_cooCol + start, d_cooCol + end);
-//        thrust::device_vector<double> chunkVal(d_cooVal + start, d_cooVal + end);
+//        thrust::device_vector<real> chunkVal(d_cooVal + start, d_cooVal + end);
 //
 //        // Sort the chunk by row and column
 //        thrust::sort_by_key(
@@ -46,21 +46,21 @@ void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_
 //        // Copy the sorted chunk back to the original arrays
 //        cudaMemcpy(d_cooRow + start, thrust::raw_pointer_cast(chunkRow.data()), (end - start) * sizeof(int), cudaMemcpyDeviceToDevice);
 //        cudaMemcpy(d_cooCol + start, thrust::raw_pointer_cast(chunkCol.data()), (end - start) * sizeof(int), cudaMemcpyDeviceToDevice);
-//        cudaMemcpy(d_cooVal + start, thrust::raw_pointer_cast(chunkVal.data()), (end - start) * sizeof(double), cudaMemcpyDeviceToDevice);
+//        cudaMemcpy(d_cooVal + start, thrust::raw_pointer_cast(chunkVal.data()), (end - start) * sizeof(real), cudaMemcpyDeviceToDevice);
 //    }
 //
 //    // After sorting individual chunks, a final merge step is required (not shown here).
 //}
 
-void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, double* d_cooVal) {
+void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, real* d_cooVal) {
     // Step 1: Create arrays for sorted values and permutation, permutation is used for sorting value array after row-column sort
     int* d_permutation;
-    double* d_values_sorted;
+    real* d_values_sorted;
     void* d_buffer;
     size_t bufferSize;
 
     // Allocate memory for sorted values and permutation array
-    checkCudaError(cudaMalloc((void**)&d_values_sorted, nnz * sizeof(double)), "Failed to allocate memory for sorted values");
+    checkCudaError(cudaMalloc((void**)&d_values_sorted, nnz * sizeof(real)), "Failed to allocate memory for sorted values");
     checkCudaError(cudaMalloc((void**)&d_permutation, nnz * sizeof(int)), "Failed to allocate memory for permutation array");
 
     // Step 2: Create descriptors for sparse and dense vectors
@@ -88,7 +88,7 @@ void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz,
     checkCusparseError(cusparseGather(cusparseHandle, vec_values, vec_permutation), "Failed to gather sorted values");
 
     // Step 7: Copy sorted values back to the original values array
-    checkCudaError(cudaMemcpy(d_cooVal, d_values_sorted, nnz * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy sorted values back to the original array");
+    checkCudaError(cudaMemcpy(d_cooVal, d_values_sorted, nnz * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy sorted values back to the original array");
 
     // Step 8: Clean up allocated resources
     checkCusparseError(cusparseDestroyDnVec(vec_values), "Failed to destroy dense vector descriptor");
@@ -107,7 +107,7 @@ void jacobi_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, P
     int L_mat_nonzeros = matrixA->dim; // jacobi preconditioner is just inverse of main diagonal values, meaning nonzeros = degrees of freedom of matrix
     matrixL_host->row = (int*)malloc(L_mat_nonzeros * sizeof(int));
     matrixL_host->col = (int*)malloc(L_mat_nonzeros * sizeof(int));
-    matrixL_host->value = (double*)malloc(L_mat_nonzeros * sizeof(double));
+    matrixL_host->value = (real*)malloc(L_mat_nonzeros * sizeof(real));
     matrixL_host->nonzeros = matrixA->dim; // main diagonal, therefore dim = nonzeros
     matrixL_host->dim = matrixA->dim;
 
@@ -135,7 +135,7 @@ void jacobi_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, P
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_BASE_ZERO,     // 0-based indexing
-        CUDA_R_64F),                  // Double-precision values
+        CUDA_R_64F),                  // real-precision values
         "failed to create matL descriptor");
 }
 
@@ -148,7 +148,7 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
     int L_mat_nonzeros = matrixA->strict_lower_nnz + matrixA->dim; // equivalent to strict lower matrix nonzeros plus values on diagonal
     matrixL_host->row = (int*)malloc(L_mat_nonzeros * sizeof(int));
     matrixL_host->col = (int*)malloc(L_mat_nonzeros * sizeof(int));
-    matrixL_host->value = (double*)malloc(L_mat_nonzeros * sizeof(double));
+    matrixL_host->value = (real*)malloc(L_mat_nonzeros * sizeof(real));
     matrixL_host->nonzeros = L_mat_nonzeros;
     matrixL_host->dim = matrixA->dim;
 
@@ -179,6 +179,6 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_BASE_ZERO,     // 0-based indexing
-        CUDA_R_64F),                  // Double-precision values
+        CUDA_R_64F),                  // real-precision values
         "failed to create matL descriptor");
 }

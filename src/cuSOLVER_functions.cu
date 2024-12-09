@@ -61,10 +61,26 @@ void cuSOLVER_cholesky(cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
 
 	int singularity; // stores -1 if matrix is  symmetric positive definite
     int vectorSize = bulkdata->matrix->dim;
-    double convergence_tolerance = 1e-9;
+    real convergence_tolerance = 1e-9;
 
     printf("Beginning Cholesky solve\n");
     // Solve Ax = b using Cholesky
+
+#ifdef SINGLE_PRECISION
+    checkCusolverError(cusolverSpScsrlsvchol(cusolverHandle,
+        vectorSize,
+        bulkdata->matrix->nonzeros,
+        matA, // matrix descriptor
+        bulkdata->d_mat_value,
+        bulkdata->device_csrRowOffsets,
+        bulkdata->d_mat_col,
+        bulkdata->d_bvector,
+        convergence_tolerance,
+        3, // 0 Doesn't work! 1 and 2 both take approximately three times longer
+        bulkdata->d_xvec,
+        &singularity), "Cholesky solve failed");
+    
+#else
     checkCusolverError(cusolverSpDcsrlsvchol(cusolverHandle,
         vectorSize,
         bulkdata->matrix->nonzeros,
@@ -77,14 +93,14 @@ void cuSOLVER_cholesky(cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
         3, // 0 Doesn't work! 1 and 2 both take approximately three times longer
         bulkdata->d_xvec,
         &singularity), "Cholesky solve failed");
+#endif
     printf("Cholesky solve completed\n\n");
-
     if (singularity != -1) {
         printf("WARNING: The matrix is singular at row %d", singularity);
     }
 
     // Copy result back to host
-    cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, vectorSize * sizeof(double), cudaMemcpyDeviceToHost);
+    cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, vectorSize * sizeof(real), cudaMemcpyDeviceToHost);
 }
 
 void save_RCM_file(char* filename, FEAData* bulkdata) {
@@ -116,12 +132,12 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
     int* h_csrRowPtr = (int*)malloc((dim + 1) * sizeof(int));
     int* h_csrColInd = (int*)malloc(nonzeros * sizeof(int));
     int* h_permutation = (int*)malloc(dim * sizeof(int));
-    double* h_values = (double*)malloc(nonzeros * sizeof(double));
+    real* h_values = (real*)malloc(nonzeros * sizeof(real));
 
     // Step 2: Copy CSR data from device to host
     cudaMemcpy(h_csrRowPtr, bulkdata->device_csrRowOffsets, (dim + 1) * sizeof(int), cudaMemcpyDeviceToHost);
     cudaMemcpy(h_csrColInd, bulkdata->d_mat_col, nonzeros * sizeof(int), cudaMemcpyDeviceToHost);
-    cudaMemcpy(h_values, bulkdata->d_mat_value, nonzeros * sizeof(double), cudaMemcpyDeviceToHost);
+    cudaMemcpy(h_values, bulkdata->d_mat_value, nonzeros * sizeof(real), cudaMemcpyDeviceToHost);
 
     // Create matrix descriptor for cusolverSpXcsrsymrcmHost
     cusparseMatDescr_t descrA;
@@ -145,8 +161,8 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
 
     int* newRows = (int*)malloc((nonzeros) * sizeof(int));
     int* newColumns = (int*)malloc(nonzeros * sizeof(int));
-    double* newValues = (double*)malloc(nonzeros * sizeof(double));
-    double* newVector = (double*)malloc(dim * sizeof(double));
+    real* newValues = (real*)malloc(nonzeros * sizeof(real));
+    real* newVector = (real*)malloc(dim * sizeof(real));
     int* new_perm = (int*)malloc(dim * sizeof(int));
 
     //int* temp_perm = (int*)malloc(dim * sizeof(int));
@@ -166,12 +182,12 @@ void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle
     // copy new values back to host and device
     memcpy(bulkdata->matrix->row, newRows, nonzeros * sizeof(int));
     memcpy(bulkdata->matrix->col, newColumns, nonzeros * sizeof(int));
-    memcpy(bulkdata->matrix->value, newValues, nonzeros * sizeof(double));
-    memcpy(bulkdata->vector->value, newVector, dim * sizeof(double));
+    memcpy(bulkdata->matrix->value, newValues, nonzeros * sizeof(real));
+    memcpy(bulkdata->vector->value, newVector, dim * sizeof(real));
     checkCudaError(cudaMemcpy(bulkdata->d_mat_row, newRows, nonzeros * sizeof(int), cudaMemcpyHostToDevice), "newRows copy failed");
     checkCudaError(cudaMemcpy(bulkdata->d_mat_col, newColumns, nonzeros * sizeof(int), cudaMemcpyHostToDevice), "newColumns copy failed");
-    checkCudaError(cudaMemcpy(bulkdata->d_mat_value, newValues, nonzeros * sizeof(double), cudaMemcpyHostToDevice), "newValues copy failed");
-    checkCudaError(cudaMemcpy(bulkdata->d_bvector, newVector, dim * sizeof(double), cudaMemcpyHostToDevice), "newVector copy failed");
+    checkCudaError(cudaMemcpy(bulkdata->d_mat_value, newValues, nonzeros * sizeof(real), cudaMemcpyHostToDevice), "newValues copy failed");
+    checkCudaError(cudaMemcpy(bulkdata->d_bvector, newVector, dim * sizeof(real), cudaMemcpyHostToDevice), "newVector copy failed");
 
     if (RCMsave) {
         char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/RCM_sparsity.txt";

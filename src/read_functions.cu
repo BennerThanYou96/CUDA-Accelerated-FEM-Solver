@@ -88,7 +88,7 @@ void read_b_vector(const char* filename, FEAData *bulkdata, int binaryRead) {
         exit(EXIT_FAILURE);
     }
 
-    bulkdata->vector->value = (double*)malloc(numrows * sizeof(double));
+    bulkdata->vector->value = (real*)malloc(numrows * sizeof(real));
     if (!bulkdata->vector->value) {
         printf("Vector value allocation failed\n");
         fclose(file);
@@ -105,7 +105,7 @@ void read_b_vector(const char* filename, FEAData *bulkdata, int binaryRead) {
     while ((bytes_read = fread(buffer, 1, BUFFER_SIZE, file)) > 0 && count < numrows) {
         char* line = strtok(buffer, "\n");
         while (line != NULL && count < numrows) {
-            // Use strtod for fast conversion of double values
+            // Use strtod for fast conversion of real values
             bulkdata->vector->value[count] = strtod(line, NULL);
             count++;
             line = strtok(NULL, "\n");
@@ -120,7 +120,7 @@ void read_b_vector(const char* filename, FEAData *bulkdata, int binaryRead) {
 void read_coo_matrix(const char* filename, FEAData* bulkdata) {
     int row, col;
     int count = 0;
-    double value;
+    real value;
     char* end_ptr;
 
     printf("\n---------- beginning matrix read ----------\n");
@@ -142,7 +142,7 @@ void read_coo_matrix(const char* filename, FEAData* bulkdata) {
     // Allocate memory for the matrix data
     matrix->row = (int*)malloc(nonzeros * sizeof(int));
     matrix->col = (int*)malloc(nonzeros * sizeof(int));
-    matrix->value = (double*)malloc(nonzeros * sizeof(double));
+    matrix->value = (real*)malloc(nonzeros * sizeof(real));
 
     char* buffer = (char*)malloc(BUFFER_SIZE + 1);  // +1 for null terminator
     if (!buffer) {
@@ -325,9 +325,9 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
     actual_read_bytes = fread(bulk_col, header_non_zero_count * sizeof(int32), 1, fp);
     if (!actual_read_bytes) return -9;
 
-    real64* bulk_value = (real64*)calloc(header_non_zero_count, sizeof(real64));
+    real* bulk_value = (real*)calloc(header_non_zero_count, sizeof(real));
     if (!bulk_value) { free(bulk_row); free(bulk_col); return -10; }
-    actual_read_bytes = fread(bulk_value, header_non_zero_count * sizeof(real64), 1, fp);
+    actual_read_bytes = fread(bulk_value, header_non_zero_count * sizeof(real), 1, fp);
     if (!actual_read_bytes) return -11;
 
     /* Sanity check rows and cols. */

@@ -9,12 +9,12 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
-    double computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
+    real computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
     int divergenceThreshold = 10; // used to exit diverging solution // Variables to hold the computed norm of the residual vector
-    double *residualVector; // save a vector to the GPU to calculate residuals quickly with cublas
-    double *matA_p_vector, *p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
-    double cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
-    double alpha, beta; // scalar values
+    real *residualVector; // save a vector to the GPU to calculate residuals quickly with cublas
+    real *matA_p_vector, *p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
+    real cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
+    real alpha, beta; // scalar values
     int vectorSize = bulkdata->matrix->dim; // save size of vector for fucntions. Comes up often.
     int iteration_print = 1000;
 
@@ -22,28 +22,28 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     // create matrix and buffer cusparse descriptors
     initialize_cusparse_descriptors(bulkdata, cusparseHandle, &matA, &vecinput, &vecoutput, cs_alpha, cs_beta, &dBuffer, &bufferSize);
 
-    checkCudaError(cudaMalloc(&residualVector, vectorSize * sizeof(double)), "Failed to allocate deviceResidualVector");
-    checkCudaError(cudaMalloc(&p_vector, vectorSize * sizeof(double)), "Failed to allocate p_vector");
-    checkCudaError(cudaMalloc(&matA_p_vector, vectorSize * sizeof(double)), "Failed to allocate matA_p_vector");
-    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(double)), "Failed to reset xvec"); // reset xvec from any previous solutions!
+    checkCudaError(cudaMalloc(&residualVector, vectorSize * sizeof(real)), "Failed to allocate deviceResidualVector");
+    checkCudaError(cudaMalloc(&p_vector, vectorSize * sizeof(real)), "Failed to allocate p_vector");
+    checkCudaError(cudaMalloc(&matA_p_vector, vectorSize * sizeof(real)), "Failed to allocate matA_p_vector");
+    checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(real)), "Failed to reset xvec"); // reset xvec from any previous solutions!
 
     // residualVector = r = b - A*x
     // assume x0 = 0, therefore r0 = b and p0 = r0 = b
-    checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
-    checkCudaError(cudaMemcpy(p_vector, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector"); // p0 = r0 = b
-    checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(double)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
+    checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
+    checkCudaError(cudaMemcpy(p_vector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector"); // p0 = r0 = b
+    checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(real)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
     
     // create function-specific cusparse descriptors
-    checkCusparseError(cusparseCreateDnVec(&vecP, bulkdata->matrix->dim, p_vector, CUDA_R_64F), "p_vector descriptor fail");                    
-    checkCusparseError(cusparseCreateDnVec(&vec_MatA_P_desc, bulkdata->matrix->dim, matA_p_vector, CUDA_R_64F), "matA_p_vector descriptor fail");
+    checkCusparseError(cusparseCreateDnVec(&vecP, bulkdata->matrix->dim, p_vector, CUDA_PRECISION), "p_vector descriptor fail");                    
+    checkCusparseError(cusparseCreateDnVec(&vec_MatA_P_desc, bulkdata->matrix->dim, matA_p_vector, CUDA_PRECISION), "matA_p_vector descriptor fail");
 
     // temp variables for while loop
-    double alpha_numerator, alpha_denominator, beta_numerator, beta_denominator;
+    real alpha_numerator, alpha_denominator, beta_numerator, beta_denominator;
     int iteration = 0, itermax = 100000;
-    double neg_alpha; // used for residual calculation
-    double one = 1.0; // used for p_k+1 calculation
-    double* d_result;
-    cudaMalloc(&d_result, sizeof(double));
+    real neg_alpha; // used for residual calculation
+    real one = 1.0; // used for p_k+1 calculation
+    real* d_result;
+    cudaMalloc(&d_result, sizeof(real));
 
     // CUDA kernel configuration parameters
     dim3 blockSize(CUDA_BLOCK_SIZE);
@@ -51,7 +51,8 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
 
     printGPUMemoryUsage();
 
-    euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
+    //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
+    e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // euclidean norm
 
     #ifdef OUTPUT_DATA
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_CG.txt";
@@ -61,37 +62,41 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_CG.txt";
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_CG.txt";
         char filename[] = "k_CG.txt";
-        double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
-        double* time_array = (double*)malloc(vectorSize * sizeof(double));
+        real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
+        real* time_array = (real*)malloc(vectorSize * sizeof(real));
         clock_t start = clock(), end;
     #endif;
 
     while (1) {
-        cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r
+        dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
         //step 1, A * p = matA_p_vector:
-        checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_R_64F, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "ERROR FOUND");
+        checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "ERROR FOUND");
         //step 2, p^T * (denominator_temp)
-        cublasDdot(cublasHandle, vectorSize, p_vector, 1, matA_p_vector, 1, &alpha_denominator); // defines alpha denominator
+        dotProduct(cublasHandle, vectorSize, p_vector, 1, matA_p_vector, 1, &alpha_denominator); // defines alpha denominator
         cudaDeviceSynchronize();
         alpha = alpha_numerator / alpha_denominator;
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
         
-        cublasDaxpy(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
+        printf("%f %f %f %f", alpha_numerator, alpha_denominator, alpha, computedNorm);
+        exit(EXIT_SUCCESS);
+
+        cublasAXPY(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
         
-        cublasDaxpy(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
+        cublasAXPY(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
+        //euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
+        e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // euclidean norm
 
         #ifdef OUTPUT_DATA
                 iteration_array[iteration] = (computedNorm / b_norm); // append to convergence array for graphing later
-                time_array[iteration] = (double)(clock() - start) / CLOCKS_PER_SEC;
+                time_array[iteration] = (real)(clock() - start) / CLOCKS_PER_SEC;
         #endif        
         
         // Check convergence and break if threshold met
         if ((computedNorm/b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
-            printf("\nConvergence achieved with norm: %lf after %d iterations\n", (computedNorm / b_norm), iteration);
+            printf("\nConvergence achieved with norm: %f after %d iterations\n", (computedNorm / b_norm), iteration);
             break; // break out of while loop
         }
         if (iteration > itermax) { // exit failure if maxiterations met
@@ -102,18 +107,18 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
             originalNorm = computedNorm;
         }
         //if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
-        //    printf("\nDiverging solution detected after %d iterations! Norm of %lf exceeds threshold of %d times original norm (%lf)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
+        //    printf("\nDiverging solution detected after %d iterations! Norm of %f exceeds threshold of %d times original norm (%f)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
         //    exit(EXIT_FAILURE);
         //}
         if (iteration % iteration_print == 0) {
-            printf("Iteration: %d   Norm: %lf\n", iteration, (computedNorm / b_norm));
+            printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));
         }
         if (isnan(computedNorm)) {
             printf("Error: Norm is NaN!\n");
             exit(EXIT_FAILURE);
         }
 
-        cublasDdot(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
+        dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
         beta = beta_numerator / alpha_numerator; // alpha_numerator = beta_denominator, we can skip a calculation and an assignment by using alpha_numerator directly
 
@@ -123,13 +128,13 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         iteration++; // count iterations to prevent endless loop
     }
     // copy result from device to host
-    checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(double), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
+    checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(real), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
 
 
-    /*double* temp = (double*)malloc(vectorSize * sizeof(double));
-    cudaMemcpy(temp, bulkdata->d_bvector, vectorSize * sizeof(double), cudaMemcpyDeviceToHost);
+    /*real* temp = (real*)malloc(vectorSize * sizeof(real));
+    cudaMemcpy(temp, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToHost);
     for (int i = 0; i < vectorSize; i++) {
-        printf("%lf\n", temp[i]);
+        printf("%f\n", temp[i]);
     }
     exit(EXIT_FAILURE);*/
 

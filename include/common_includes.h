@@ -5,6 +5,7 @@
 //#define OUTPUT_DATA
 //#define PROFILING
 //#define LARGE_PROFILING
+//#define SINGLE_PRECISION
 
 #ifdef OUTPUT_DATA
     #include <stdio.h>
@@ -23,18 +24,38 @@
 #include <cusolverSp.h> // here instead of in common_includes.h as to eliminate linter complaints
 #include <time.h>
 
+#ifndef int32
+typedef signed int int32;
+#endif
+#ifndef real64
+typedef double real64;
+#endif
+
+#ifdef SINGLE_PRECISION
+typedef float real;
+#define CUDA_PRECISION CUDA_R_32F
+#define e_norm cublasSnrm2_v2
+#define dotProduct cublasSdot
+#define cublasAXPY cublasSaxpy
+#else
+typedef double real;
+#define CUDA_PRECISION CUDA_R_64F
+#define e_norm cublasDnrm2_v2
+#define dotProduct cublasDdot
+#define cublasAXPY cublasDaxpy
+#endif
 
 typedef struct { // Sparse matrix struct
     int* row;
     int* col;
-    double* value;
+    real* value;
     int nonzeros;
     int dim;
     int strict_lower_nnz; // holds number of nonzeros in strict lower matrix, used for preconditioners in case of small numerical errors which create unsymmetrical matrix
 } MatrixEntry;
 
 typedef struct { // Dense vector struct
-    double* value;
+    real* value;
 } VectorEntry;
 
 typedef struct { // struct to store all necessary information to pass into functions
@@ -44,13 +65,13 @@ typedef struct { // struct to store all necessary information to pass into funct
     // variables abbreviated with d_ are copies of host matrix and vector data
     int* d_mat_row;           // Device pointer for GPU matrix rows
     int* d_mat_col;           // Device pointer for GPU matrix columns
-    double* d_mat_value;      // Device pointer for GPU matrix values
-    double* d_bvector;   // Device pointer for GPU b-vector
-    double* device_result_vector; // Device pointer for result vector
-    double* d_xvec; // used in order to initialize vectors to zero, allows less code repetition
+    real* d_mat_value;      // Device pointer for GPU matrix values
+    real* d_bvector;   // Device pointer for GPU b-vector
+    real* device_result_vector; // Device pointer for result vector
+    real* d_xvec; // used in order to initialize vectors to zero, allows less code repetition
     int* device_csrRowOffsets; // Device pointer used for conversion to CSR matrix
 
-    double* host_result_vector; // Host pointer for result vector
+    real* host_result_vector; // Host pointer for result vector
 } FEAData;
 
 typedef struct { // stores host-side matrix data in COO format and GPU memory pointers
@@ -59,7 +80,7 @@ typedef struct { // stores host-side matrix data in COO format and GPU memory po
     // variables abbreviated with d_ are copies of host matrix data
     int* d_matC_row;           // Device pointer for GPU matrix rows
     int* d_matC_col;           // Device pointer for GPU matrix columns
-    double* d_matC_value;      // Device pointer for GPU matrix values
+    real* d_matC_value;      // Device pointer for GPU matrix values
     int* device_matC_csrRowOffsets; // Device pointer used for conversion to CSR matrix
 } PreconMatrixData;
 

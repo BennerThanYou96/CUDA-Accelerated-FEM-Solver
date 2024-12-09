@@ -11,12 +11,12 @@
 
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/force_vector_86k_dof.txt";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86k_BinaryFormat.coo";
 
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/force_vector_86k_dof.txt";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86k_BinaryFormat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/500k/500kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/500k/500kMat.coo";
@@ -32,43 +32,6 @@ char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/7800k/7800kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/7800k/7800kMat.coo";
-
-void cvec(double* resultVec, int vectorSize) {
-    double* vector = (double*)malloc(vectorSize * sizeof(double));
-    if (vector == NULL) {
-        perror("Failed to allocate random r_hat memory");
-        exit(EXIT_FAILURE);
-    }
-
-    // Seed the random number generator
-    srand((unsigned int)time(NULL));
-
-    // Fill the vector with random doubles between -1 and 1
-    for (int i = 0; i < vectorSize; i++) {
-        vector[i] = ((double)rand() / RAND_MAX) * 2.0 - 1.0;
-    }
-    //checkCudaError(cudaMemcpy(resultVec, vector, vectorSize * sizeof(double), cudaMemcpyHostToDevice), "Failed to copy to resultVec"); // p0 = r0 = r_hat = b
-    memcpy(resultVec, vector, vectorSize * sizeof(double));
-    free(vector);
-}
-
-void saveVec(const char* filename, const double* convergence, size_t iterations) {
-    // Open the file for writing
-    FILE* file = fopen(filename, "w");
-    if (file == NULL) {
-        perror("Error opening file");
-        return;
-    }
-
-    // Write the values to the file
-    for (size_t i = 0; i < iterations; ++i) {
-        fprintf(file, "%.15f\n", convergence[i]);
-    }
-
-    // Close the file
-    fclose(file);
-    printf("\nConvergence values saved to %s\n", filename);
-}
 
 #ifdef CMD
 #include <string.h> // required for strcmp
@@ -140,12 +103,12 @@ int main() {
 
     //fclose(file);
 
-    int CG = 0;
-    int JacobiPCG = 0;
+   /* int CG = 0;
+    int JacobiPCG = 1;
     int SSORPCG = 0;
     int BIC = 0;
-    int JacobiBIC = 1;
-    int SSORBIC = 0;
+    int JacobiBIC = 0;
+    int SSORBIC = 0;*/
 
     /*int CG = 0;
     int JacobiPCG = 0;
@@ -154,12 +117,12 @@ int main() {
     int JacobiBIC = 1;
     int SSORBIC = 1;*/
 
-    /*int CG = 1;
+    int CG = 1;
     int JacobiPCG = 1;
     int SSORPCG = 1;
     int BIC = 1;
     int JacobiBIC = 1;
-    int SSORBIC = 1;*/
+    int SSORBIC = 1;
 #endif
 
     int binaryRead = 1;
@@ -226,11 +189,11 @@ int main() {
     saveVec("C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/7800k/7800kVec.b", tempvec, bulkdata.matrix->dim);
     exit(EXIT_SUCCESS);*/
 
-    bulkdata.host_result_vector = (double*)malloc(bulkdata.matrix->dim * sizeof(double)); // allocate memory for result vector
+    bulkdata.host_result_vector = (real*)malloc(bulkdata.matrix->dim * sizeof(real)); // allocate memory for result vector
     gpu_memset(&bulkdata); // allocate memory on GPU for standard variables used in all methods
     end = clock();
 
-    printf("Data read completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    printf("Data read completed in %f seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     cudaMemGetInfo(&freeMemEnd, &totalMem);
     printf("%.2f MB of GPU memory used, %.2f MB of unallocated GPU memory remaining\n", (freeMemStart - freeMemEnd) / (1024.0 * 1024.0), freeMemEnd / (1024.0 * 1024.0));
 
@@ -245,11 +208,11 @@ int main() {
     //sortCOOMatrixWithThrust(bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     end = clock();
-    printf("COO sorting completed in %lf seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    printf("COO sorting completed in %f seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));
     start = clock();
     checkCusparseError(cusparseXcoo2csr(cusparseHandle, bulkdata.d_mat_row, bulkdata.matrix->nonzeros, bulkdata.matrix->dim, bulkdata.device_csrRowOffsets, CUSPARSE_INDEX_BASE_ZERO), "CSR conversion error"); // convert COO matrix to CSR
     end = clock();
-    printf("CSR conversion completed in %lf seconds\n\n\n", ((double)(end - start) / CLOCKS_PER_SEC));
+    printf("CSR conversion completed in %f seconds\n\n\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
     if (RCM != 0) {
         printf("Applying reverse Cuthill-McKee algorithm\n");
@@ -271,51 +234,50 @@ int main() {
         CGiter = CG_method(cusparseHandle, cublasHandle, &bulkdata);
         end = clock();
         CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-        printf("CG Method completed in %lf seconds\n", CG_time);
+        printf("CG Method completed in %f seconds\n", CG_time);
     }
     if (JacobiPCG) {
         start = clock();
         JACOBIPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
         end = clock();
         JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-        printf("JACOBI PCG Method completed in %lf seconds\n", JACOBIPCG_time);
+        printf("JACOBI PCG Method completed in %f seconds\n", JACOBIPCG_time);
     }
     if (SSORPCG) {
         start = clock();
         SSORPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
         end = clock();
         SSORPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-        printf("SSOR PCG Method completed in %lf seconds\n", SSORPCG_time);
+        printf("SSOR PCG Method completed in %f seconds\n", SSORPCG_time);
     }
     if (BIC) {
         start = clock();
         BICiter = BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata);
         end = clock();
         bicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-        printf("BiCGSTAB Method completed in %lf seconds\n", bicgstab_time);
+        printf("BiCGSTAB Method completed in %f seconds\n", bicgstab_time);
     }
     if (JacobiBIC) {
         start = clock();
         JACOBIBICiter = Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
         end = clock();
         JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-        printf("Jacobi Preconditioned BiCGSTAB Method completed in %lf seconds\n", JACOBIbicgstab_time);
+        printf("Jacobi Preconditioned BiCGSTAB Method completed in %f seconds\n", JACOBIbicgstab_time);
     }
     if (SSORBIC) {
         start = clock();
         SSORBICiter = Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
         end = clock();
-        SSORbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
-        printf("SSOR Preconditioned BiCGSTAB Method completed in %lf seconds\n", SSORbicgstab_time);
+        printf("SSOR Preconditioned BiCGSTAB Method completed in %f seconds\n", SSORbicgstab_time);
     }
 
     printf("\n");
-    if (CG) { printf("CG: %lf seconds   %d iterations\n", CG_time, CGiter); }
-    if (JacobiPCG) { printf("Jacobi PCG: %lf seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter); }
-    if (SSORPCG) { printf("SSOR PCG: %lf seconds   %d iterations\n", SSORPCG_time, SSORPCGiter); }
-    if (BIC) { printf("BiCGSTAB: %lf seconds   %d iterations\n", bicgstab_time, BICiter); }
-    if (JacobiBIC) { printf("Jacobi BiCGSTAB: %lf seconds   %d iterations\n", JACOBIbicgstab_time, JACOBIBICiter); }
-    if (SSORBIC) { printf("SSOR BiCGSTAB: %lf seconds   %d iterations\n", SSORbicgstab_time, SSORBICiter); }
+    if (CG) { printf("CG: %f seconds   %d iterations\n", CG_time, CGiter); }
+    if (JacobiPCG) { printf("Jacobi PCG: %f seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter); }
+    if (SSORPCG) { printf("SSOR PCG: %f seconds   %d iterations\n", SSORPCG_time, SSORPCGiter); }
+    if (BIC) { printf("BiCGSTAB: %f seconds   %d iterations\n", bicgstab_time, BICiter); }
+    if (JacobiBIC) { printf("Jacobi BiCGSTAB: %f seconds   %d iterations\n", JACOBIbicgstab_time, JACOBIBICiter); }
+    if (SSORBIC) { printf("SSOR BiCGSTAB: %f seconds   %d iterations\n", SSORbicgstab_time, SSORBICiter); }
 
     //_______________ cuSOLVER _____________________
 
@@ -323,11 +285,11 @@ int main() {
     //cuSOLVER_cholesky(cusolverHandle, &bulkdata);
     //end = clock();
     //CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-    //printf("cuSOLVER Cholesky completed in %lf seconds\n", CG_time);
+    //printf("cuSOLVER Cholesky completed in %f seconds\n", CG_time);
 
     //printf("\fResult vector looks like:\n");
     //for (int i = 0; i < 20; i++) {
-    //    printf("%lf\n", bulkdata.host_result_vector[i]);
+    //    printf("%f\n", bulkdata.host_result_vector[i]);
     //}
 
     // destroy handles and free memory
