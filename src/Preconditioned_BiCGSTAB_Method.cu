@@ -148,8 +148,8 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         //char fileSize[] = "250k";
         //char fileSize[] = "500k";
         //char fileSize[] = "1000k";
-        //char fileSize[] = "2000k";
-        char fileSize[] = "3600k";
+        char fileSize[] = "k";
+        //char fileSize[] = "3600k";
         char filename[256];
         char* method;
         switch (preconType) {
@@ -160,7 +160,8 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
             method = "SSOR";
             break;
         }
-        snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sBIC.txt", fileSize, method);
+        //snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sBIC.txt", fileSize, method);
+        snprintf(filename, 256, "%s_%sBIC.txt", fileSize, method);
         double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
         double* time_array = (double*)malloc(vectorSize * sizeof(double));
         clock_t start = clock(), end;

@@ -68,7 +68,8 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_BiCGSTAB.txt";
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_BiCGSTAB.txt";
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_BiCGSTAB.txt";
-        char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_BiCGSTAB.txt";
+        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_BiCGSTAB.txt";
+        char filename[] = "k_BiCGSTAB.txt";
         double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
         double* time_array = (double*)malloc(vectorSize * sizeof(double));
         clock_t start = clock(), end;
@@ -80,7 +81,8 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         // step 2
         cublasDdot(cublasHandle, vectorSize, r_hat_vector, 1, v_vector, 1, &alpha_denominator); // defines alpha denominator
         cudaDeviceSynchronize();
-        alpha = rho / alpha_denominator;
+        alpha = rho / (alpha_denominator);
+
         neg_alpha = -alpha;
         // step 3
         scaledVectorAdd <<< gridSize, blockSize >>> (h_vector, bulkdata->d_xvec, p_vector, alpha, vectorSize); // h = x + alpha*p

@@ -59,7 +59,8 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_CG.txt";
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_CG.txt";
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_CG.txt";
-        char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_CG.txt";
+        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_CG.txt";
+        char filename[] = "k_CG.txt";
         double* iteration_array = (double*)malloc(vectorSize * sizeof(double));
         double* time_array = (double*)malloc(vectorSize * sizeof(double));
         clock_t start = clock(), end;

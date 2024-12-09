@@ -11,13 +11,12 @@
 
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
-
-
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/force_vector_86k_dof.txt";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86k_BinaryFormat.coo";
 //
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/force_vector_86k_dof.txt";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86k_BinaryFormat.coo";
+
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/500k/500kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/500k/500kMat.coo";
@@ -80,7 +79,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Parse required arguments
-    char* matrixFile = argv[1];
+    char* binaryFile = argv[1];
     char* vectorFile = argv[2];
 
     // Default method flags to off
@@ -113,7 +112,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Print parsed arguments for debugging
-    printf("Matrix file: %s\n", matrixFile);
+    printf("Matrix file: %s\n", binaryFile);
     printf("Vector file: %s\n", vectorFile);
     printf("Methods: CG=%d, JacobiPCG=%d, SSORPCG=%d, BIC=%d, JacobiBIC=%d, SSORBIC=%d\n",
         CG, JacobiPCG, SSORPCG, BIC, JacobiBIC, SSORBIC);
@@ -121,11 +120,31 @@ int main(int argc, char* argv[]) {
 
 #ifndef CMD
 int main() {
-    int CG = 1;
-    int JacobiPCG = 1;
-    int SSORPCG = 1;
-    int BIC = 1;
-    int JacobiBIC = 0;
+
+    //FILE* file = fopen(binaryFile, "rb");
+    //if (!file) {
+    //    perror("Failed to open binary file");
+    //    return;
+    //}
+
+    //int32 row_count, col_count, non_zero_count;
+
+    //// Read the header
+    //fread(&row_count, sizeof(int32), 1, file);
+    //fread(&col_count, sizeof(int32), 1, file);
+    //fread(&non_zero_count, sizeof(int32), 1, file);
+
+    //printf("Row Count: %d\n", row_count);
+    //printf("Column Count: %d\n", col_count);
+    //printf("Non-zero Count: %d\n", non_zero_count);
+
+    //fclose(file);
+
+    int CG = 0;
+    int JacobiPCG = 0;
+    int SSORPCG = 0;
+    int BIC = 0;
+    int JacobiBIC = 1;
     int SSORBIC = 0;
 
     /*int CG = 0;
