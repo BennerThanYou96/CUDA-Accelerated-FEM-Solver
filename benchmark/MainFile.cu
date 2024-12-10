@@ -110,19 +110,19 @@ int main() {
     int JacobiBIC = 0;
     int SSORBIC = 0;*/
 
-    int CG = 0;
-    int JacobiPCG = 0;
-    int SSORPCG = 0;
-    int BIC = 1;
-    int JacobiBIC = 1;
-    int SSORBIC = 1;
-
-    //int CG = 1;
-    //int JacobiPCG = 1;
-    //int SSORPCG = 1;
+    //int CG = 0;
+    //int JacobiPCG = 0;
+    //int SSORPCG = 0;
     //int BIC = 1;
     //int JacobiBIC = 1;
     //int SSORBIC = 1;
+
+    int CG = 1;
+    int JacobiPCG = 1;
+    int SSORPCG = 1;
+    int BIC = 1;
+    int JacobiBIC = 1;
+    int SSORBIC = 1;
 #endif
 
     int binaryRead = 1;
@@ -268,6 +268,7 @@ int main() {
         start = clock();
         SSORBICiter = Preconditioned_BiCGSTAB_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
         end = clock();
+        SSORbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
         printf("SSOR Preconditioned BiCGSTAB Method completed in %f seconds\n", SSORbicgstab_time);
     }
 
