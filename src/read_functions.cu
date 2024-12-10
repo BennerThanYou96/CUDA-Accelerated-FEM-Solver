@@ -325,10 +325,27 @@ int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
     actual_read_bytes = fread(bulk_col, header_non_zero_count * sizeof(int32), 1, fp);
     if (!actual_read_bytes) return -9;
 
+
+#ifdef SINGLE_PRECISION
+    /* Read values as doubles (real64) */
+    real64* temp_bulk_value = (real64*)calloc(header_non_zero_count, sizeof(real64));
+    if (!temp_bulk_value) { free(bulk_row); free(bulk_col); return -10; }
+    actual_read_bytes = fread(temp_bulk_value, header_non_zero_count * sizeof(real64), 1, fp);
+    if (!actual_read_bytes) { free(bulk_row); free(bulk_col); free(temp_bulk_value); return -11; }
+
+    /* Allocate for float values (real) and convert */
     real* bulk_value = (real*)calloc(header_non_zero_count, sizeof(real));
+    if (!bulk_value) { free(bulk_row); free(bulk_col); free(temp_bulk_value); return -12; }
+    for (int32 i = 0; i < header_non_zero_count; i++) {
+        bulk_value[i] = (real)temp_bulk_value[i]; // Convert double to float
+    }
+    free(temp_bulk_value); // Free the temporary double array
+#else
+    real64* bulk_value = (real64*)calloc(header_non_zero_count, sizeof(real64));
     if (!bulk_value) { free(bulk_row); free(bulk_col); return -10; }
-    actual_read_bytes = fread(bulk_value, header_non_zero_count * sizeof(real), 1, fp);
+    actual_read_bytes = fread(bulk_value, header_non_zero_count * sizeof(real64), 1, fp);
     if (!actual_read_bytes) return -11;
+#endif
 
     /* Sanity check rows and cols. */
     for (int32 i = 0; i < header_non_zero_count; i++) {

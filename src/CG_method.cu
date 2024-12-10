@@ -82,6 +82,8 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         if (iteration > 50) {
             exit(EXIT_SUCCESS);
         }*/
+
+        //printMatData(bulkdata->d_mat_row, bulkdata->d_mat_col, bulkdata->d_mat_value, bulkdata->matrix->nonzeros, bulkdata->matrix->nonzeros);
         //exit(EXIT_SUCCESS);
 
         cublasAXPY(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation

@@ -5,7 +5,7 @@
 //#define OUTPUT_DATA
 //#define PROFILING
 //#define LARGE_PROFILING
-//#define SINGLE_PRECISION
+#define SINGLE_PRECISION
 
 #ifdef OUTPUT_DATA
     #include <stdio.h>

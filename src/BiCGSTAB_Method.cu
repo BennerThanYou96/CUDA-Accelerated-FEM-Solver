@@ -63,26 +63,30 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // Euclidean Norm
     dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
-    #ifdef OUTPUT_DATA
-        char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_BiCGSTAB.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/250k_BiCGSTAB.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_BiCGSTAB.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_BiCGSTAB.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_BiCGSTAB.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_BiCGSTAB.txt";
-        //char filename[] = "k_BiCGSTAB.txt";
-        real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
-        real* time_array = (real*)malloc(vectorSize * sizeof(real));
-        clock_t start = clock(), end;
-    #endif
-
+#ifdef OUTPUT_DATA
+    char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_BiCGSTAB.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/250k_BiCGSTAB.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_BiCGSTAB.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_BiCGSTAB.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_BiCGSTAB.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_BiCGSTAB.txt";
+    //char filename[] = "k_BiCGSTAB.txt";
+    real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
+    real* time_array = (real*)malloc(vectorSize * sizeof(real));
+    clock_t start = clock(), end;
+#endif
+#ifdef SINGLE_PRECISION
+        real eps = 1e-38; // stabilization variable
+#else
+        real eps = 1e-300;
+#endif
     while (1) {
         // step 1, v = matA_p_vector
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vecV, CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*p mat-vec multiplication failed"); // v = A*p
         // step 2
         dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, v_vector, 1, &alpha_denominator); // defines alpha denominator
         cudaDeviceSynchronize();
-        alpha = rho / (alpha_denominator);
+        alpha = rho / (alpha_denominator + eps);
 
         neg_alpha = -alpha;
         // step 3
@@ -111,7 +115,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         dotProduct(cublasHandle, vectorSize, t_vector, 1, s_vector, 1, &omega_numerator); // defines omega denominator
         dotProduct(cublasHandle, vectorSize, t_vector, 1, t_vector, 1, &omega_denominator); // defines omega denominator
         cudaDeviceSynchronize();
-        omega = omega_numerator / omega_denominator;
+        omega = omega_numerator / (omega_denominator + eps);
         neg_omega = -omega;
         // step 8
         scaledVectorAdd <<< gridSize, blockSize >>> (bulkdata->d_xvec, h_vector, s_vector, omega, vectorSize); // x = h + omega * s
@@ -150,7 +154,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
             exit(EXIT_FAILURE);
         }
         // step 12
-        beta = (rho_plus_one / rho) * (alpha / omega);
+        beta = (rho_plus_one / (rho + eps)) * (alpha / (omega + eps));
         rho = rho_plus_one; // update rho for next iteration
         // step 13
         compute_p <<< gridSize, blockSize >>> (p_vector, residualVector, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)

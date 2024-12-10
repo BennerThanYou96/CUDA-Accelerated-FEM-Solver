@@ -110,19 +110,19 @@ int main() {
     int JacobiBIC = 0;
     int SSORBIC = 0;*/
 
-    /*int CG = 0;
+    int CG = 0;
     int JacobiPCG = 0;
     int SSORPCG = 0;
-    int BIC = 0;
-    int JacobiBIC = 1;
-    int SSORBIC = 1;*/
-
-    int CG = 1;
-    int JacobiPCG = 1;
-    int SSORPCG = 1;
     int BIC = 1;
     int JacobiBIC = 1;
     int SSORBIC = 1;
+
+    //int CG = 1;
+    //int JacobiPCG = 1;
+    //int SSORPCG = 1;
+    //int BIC = 1;
+    //int JacobiBIC = 1;
+    //int SSORBIC = 1;
 #endif
 
     int binaryRead = 1;

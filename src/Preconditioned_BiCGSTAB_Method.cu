@@ -144,33 +144,37 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // Euclidean Norm
     dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
-    #ifdef OUTPUT_DATA
-        char fileSize[] = "86k";
-        //char fileSize[] = "250k";
-        //char fileSize[] = "500k";
-        //char fileSize[] = "1000k";
-        //char fileSize[] = "k";
-        //char fileSize[] = "3600k";
-        char filename[256];
-        char* method;
-        switch (preconType) {
-        case JACOBI:
-            method = "Jacobi";
-            break;
-        case SSOR:
-            method = "SSOR";
-            break;
-        }
+#ifdef OUTPUT_DATA
+    char fileSize[] = "86k";
+    //char fileSize[] = "250k";
+    //char fileSize[] = "500k";
+    //char fileSize[] = "1000k";
+    //char fileSize[] = "k";
+    //char fileSize[] = "3600k";
+    char filename[256];
+    char* method;
+    switch (preconType) {
+    case JACOBI:
+        method = "Jacobi";
+        break;
+    case SSOR:
+        method = "SSOR";
+        break;
+    }
 
 
-        snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sBIC.txt", fileSize, method);
-        //snprintf(filename, 256, "%s_%sBIC.txt", fileSize, method);
-        real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
-        real* time_array = (real*)malloc(vectorSize * sizeof(real));
-        clock_t start = clock(), end;
-    #endif
+    snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sBIC.txt", fileSize, method);
+    //snprintf(filename, 256, "%s_%sBIC.txt", fileSize, method);
+    real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
+    real* time_array = (real*)malloc(vectorSize * sizeof(real));
+    clock_t start = clock(), end;
+#endif
 
-    real eps = 1e-300; // stabilization variable
+#ifdef SINGLE_PRECISION
+    real eps = 1e-38; // stabilization variable
+#else
+    real eps = 1e-300;
+#endif
 
     while (1) {
         // step 1
@@ -262,7 +266,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
             exit(EXIT_FAILURE);
         }
         // step 14
-        beta = (alpha / (omega+eps)) * (rho_plus_one / (rho+eps));
+        beta = (rho_plus_one / (rho + eps)) * (alpha / (omega + eps));
         rho = rho_plus_one; // update rho for next iteration
         // step 15
         compute_p <<< gridSize, blockSize >>> (p_vector, residualVector, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)
