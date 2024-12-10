@@ -60,7 +60,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     printGPUMemoryUsage();
 
     //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize); // calculate norm of b-vector, never changes (handle, vector size, input vector, stride, output value (b_norm))
-    e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // Euclidean Norm
+    e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // Euclidean Norm
     dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
     #ifdef OUTPUT_DATA

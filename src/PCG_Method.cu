@@ -103,7 +103,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
     printGPUMemoryUsage();
     //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
-    e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // euclidean norm
+    e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // euclidean norm
 
     #ifdef PROFILING
         cudaProfilerStart();

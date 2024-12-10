@@ -52,7 +52,7 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     printGPUMemoryUsage();
 
     //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
-    e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // euclidean norm
+    e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // euclidean norm
 
     #ifdef OUTPUT_DATA
         //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_CG.txt";
@@ -78,8 +78,11 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         alpha = alpha_numerator / alpha_denominator;
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
         
-        printf("%f %f %f %f", alpha_numerator, alpha_denominator, alpha, computedNorm);
-        exit(EXIT_SUCCESS);
+        /*printf("%f %f %f %f\n", alpha_numerator, alpha_denominator, alpha, computedNorm);
+        if (iteration > 50) {
+            exit(EXIT_SUCCESS);
+        }*/
+        //exit(EXIT_SUCCESS);
 
         cublasAXPY(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
         

@@ -141,7 +141,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
 
     //create_r_hat(r_hat_vector, vectorSize);
     //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize); // calculate norm of b-vector, never changes
-    e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // Euclidean Norm
+    e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // Euclidean Norm
     dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
     #ifdef OUTPUT_DATA

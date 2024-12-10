@@ -68,8 +68,8 @@ void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz,
     cusparseDnVecDescr_t vec_values;
 
     // Create a sparse vector descriptor for permutation and a dense vector for the original values
-    checkCusparseError(cusparseCreateSpVec(&vec_permutation, nnz, nnz, d_permutation, d_values_sorted, CUSPARSE_INDEX_32I, CUSPARSE_INDEX_BASE_ZERO, CUDA_R_64F), "Failed to create sparse vector descriptor for permutation");
-    checkCusparseError(cusparseCreateDnVec(&vec_values, nnz, d_cooVal, CUDA_R_64F), "Failed to create dense vector descriptor for values");
+    checkCusparseError(cusparseCreateSpVec(&vec_permutation, nnz, nnz, d_permutation, d_values_sorted, CUSPARSE_INDEX_32I, CUSPARSE_INDEX_BASE_ZERO, CUDA_PRECISION), "Failed to create sparse vector descriptor for permutation");
+    checkCusparseError(cusparseCreateDnVec(&vec_values, nnz, d_cooVal, CUDA_PRECISION), "Failed to create dense vector descriptor for values");
 
     // Step 3: Determine buffer size required for sorting
     checkCusparseError(cusparseXcoosort_bufferSizeExt(cusparseHandle, rows, cols, nnz, d_cooRow, d_cooCol, &bufferSize), "Failed to determine buffer size for COO sorting");
@@ -135,7 +135,7 @@ void jacobi_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, P
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_BASE_ZERO,     // 0-based indexing
-        CUDA_R_64F),                  // real-precision values
+        CUDA_PRECISION),                  // real-precision values
         "failed to create matL descriptor");
 }
 
@@ -179,6 +179,6 @@ void SSOR_preconditioner(cusparseHandle_t cusparseHandle, FEAData* bulkdata, Pre
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_32I,           // 32-bit index type
         CUSPARSE_INDEX_BASE_ZERO,     // 0-based indexing
-        CUDA_R_64F),                  // real-precision values
+        CUDA_PRECISION),                  // real-precision values
         "failed to create matL descriptor");
 }

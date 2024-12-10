@@ -325,41 +325,6 @@ void initialize_cusparse_descriptors(FEAData* bulkdata, cusparseHandle_t handle,
     cusparseDnVecDescr_t* vecY, real alpha, real beta, void** dBuffer, size_t* bufferSize) {
     // Create CSR matrix descriptor
 
-#ifdef SINGLE_PRECISION
-    cusparseCreateCsr(matA,
-        bulkdata->matrix->dim,        // Number of rows
-        bulkdata->matrix->dim,        // Number of columns
-        bulkdata->matrix->nonzeros,   // Number of non-zero elements
-        bulkdata->device_csrRowOffsets, // CSR row offsets array
-        bulkdata->d_mat_col,          // Column indices array
-        bulkdata->d_mat_value,        // Non-zero values array
-        CUSPARSE_INDEX_32I,           // 32-bit index type
-        CUSPARSE_INDEX_32I,           // 32-bit index type
-        CUSPARSE_INDEX_BASE_ZERO,     // 0-based indexing
-        CUDA_R_32F);                  // precision values of type 32 or 64 bit
-
-    // Create input vector descriptor for cuSparse to work with
-    cusparseCreateDnVec(vecX,       // vecX becomes cuSparse descriptor name
-        bulkdata->matrix->dim,      // Length of vector
-        bulkdata->d_bvector,         // Pointer to vector of zeros
-        CUDA_R_32F);                // precision values of type 32 or 64 bit
-
-    // Create output vector descriptor (result vector) for cuSparse to work with
-    cusparseCreateDnVec(vecY,         // vecY becomes cuSparse descriptor name
-        bulkdata->matrix->dim,        // Length of result vector
-        bulkdata->device_result_vector, // Pointer to result vector memory (pre-allocated)
-        CUDA_R_32F);                  // precision values of type 32 or 64 bit
-
-    // buffer calculations
-    cusparseSpMV_bufferSize(handle,
-        CUSPARSE_OPERATION_NON_TRANSPOSE,
-        &alpha, *matA, *vecX, &beta, *vecY,
-        CUDA_R_32F, CUSPARSE_SPMV_ALG_DEFAULT, // algorithm list: https://docs.nvidia.com/cuda/cusparse/index.html#cusparsespmv
-        bufferSize);
-#endif
-
-
-#ifndef SINGLE_PRECISION
     cusparseCreateCsr(matA,
         bulkdata->matrix->dim,        // Number of rows
         bulkdata->matrix->dim,        // Number of columns
@@ -390,7 +355,6 @@ void initialize_cusparse_descriptors(FEAData* bulkdata, cusparseHandle_t handle,
         &alpha, *matA, *vecX, &beta, *vecY,
         CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, // algorithm list: https://docs.nvidia.com/cuda/cusparse/index.html#cusparsespmv
         bufferSize);
-#endif
 
     // Allocate buffer if necessary
     if (bufferSize > 0) {
