@@ -26,7 +26,7 @@ char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86k_
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
-//
+
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/force_vector_3600k_dof.txt";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600k_BinaryFormat.coo";
 //
@@ -103,12 +103,12 @@ int main() {
 
     //fclose(file);
 
-   /* int CG = 0;
+    int CG = 0;
     int JacobiPCG = 1;
     int SSORPCG = 0;
     int BIC = 0;
     int JacobiBIC = 0;
-    int SSORBIC = 0;*/
+    int SSORBIC = 0;
 
     //int CG = 0;
     //int JacobiPCG = 0;
@@ -117,18 +117,19 @@ int main() {
     //int JacobiBIC = 1;
     //int SSORBIC = 1;
 
-    int CG = 1;
+    /*int CG = 1;
     int JacobiPCG = 1;
     int SSORPCG = 1;
     int BIC = 1;
     int JacobiBIC = 1;
-    int SSORBIC = 1;
+    int SSORBIC = 1;*/
 #endif
 
     int binaryRead = 1;
     int binaryWrite = 0;
     int RCM = 0;
     int RCMsave = 0;
+    int mat7800k = 1;
 
     size_t freeMemStart, freeMemEnd, totalMem;
     cudaMemGetInfo(&freeMemStart, &totalMem);
@@ -137,15 +138,31 @@ int main() {
     cusparseHandle_t cusparseHandle;
     cublasHandle_t cublasHandle;
     cusolverSpHandle_t cusolverHandle;
+
+    cudaStream_t stream;
+    cudaStreamCreate(&stream);   // Create a custom stream
+
+
     create_handles(&cusparseHandle, &cublasHandle, &cusolverHandle);
+
+    cusparseSetStream(cusparseHandle, stream);
+    cublasSetStream(cublasHandle, stream);
+    cusolverSpSetStream(cusolverHandle, stream);
 
     printDeviceInfo(); // print CUDA device info
     printf("Initial device memory state:");
     printGPUMemoryUsage();
 
-    #ifdef PROFILING
-        cudaProfilerStop();
-    #endif
+#ifdef PROFILING
+    cudaProfilerStop();
+#endif
+#ifdef SINGLE_PRECISION
+    printf("USING SINGLE PRECISION\n");
+#else
+    printf("USING DOUBLE PRECISION\n");
+#endif
+
+
 
     FEAData bulkdata; // store all data in a single struct to pass into functions later on
     bulkdata.matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // Allocate matrix struct memorys
@@ -184,9 +201,11 @@ int main() {
         }
     }
 
-    /*double* tempvec = (double*)malloc(bulkdata.matrix->dim * sizeof(double));
-    cvec(tempvec, bulkdata.matrix->dim);
-    saveVec("C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/7800k/7800kVec.b", tempvec, bulkdata.matrix->dim);
+    /*int* temp = bulkdata.matrix->row;
+    bulkdata.matrix->row = bulkdata.matrix->col;
+    bulkdata.matrix->col = temp;
+    char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/7800k/7800kMat2.coo";
+    coo_to_binary(writeFile, &bulkdata);
     exit(EXIT_SUCCESS);*/
 
     bulkdata.host_result_vector = (real*)malloc(bulkdata.matrix->dim * sizeof(real)); // allocate memory for result vector
@@ -205,7 +224,6 @@ int main() {
     //Sort the COO matrix by row and column before converting to CSR, required for RCM sort
     start = clock();
     printf("\nSorting matrix and converting to CSR\n");
-    //sortCOOMatrixWithThrust(bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     sortCOOMatrix(cusparseHandle, bulkdata.matrix->dim, bulkdata.matrix->dim, bulkdata.matrix->nonzeros, bulkdata.d_mat_row, bulkdata.d_mat_col, bulkdata.d_mat_value);
     end = clock();
     printf("COO sorting completed in %f seconds\n", ((double)(end - start) / CLOCKS_PER_SEC));

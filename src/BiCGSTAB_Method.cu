@@ -9,7 +9,6 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     void* dBuffer = NULL;
 
     real computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
-    int divergenceThreshold = 100; // used to exit diverging solution
     real* residualVector, *r_hat_vector; // save a vector to the GPU to calculate residuals quickly with cublas, and r_hat which is constant vector copy of r0 = b
     real* v_vector, *p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     real cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -76,12 +75,14 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     clock_t start = clock(), end;
 #endif
 #ifdef SINGLE_PRECISION
-        real eps = 1e-38; // stabilization variable
+        //real eps = 1e-38; // stabilization variable
+        real eps = 0; // stabilization variable
 #else
         real eps = 1e-300;
 #endif
     while (1) {
         // step 1, v = matA_p_vector
+        cudaDeviceSynchronize();
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vecV, CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*p mat-vec multiplication failed"); // v = A*p
         // step 2
         dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, v_vector, 1, &alpha_denominator); // defines alpha denominator
@@ -95,13 +96,14 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, residualVector, v_vector, neg_alpha, vectorSize); // s = r - alpha*v = r - alpha*A*p
         // step 5
         //euclideanNorm(gridSize, blockSize, s_vector, d_result, &computedNorm, vectorSize); // calculate norm of s-vector
+        cudaDeviceSynchronize();
         e_norm(cublasHandle, vectorSize, s_vector, 1, &computedNorm); // Euclidean Norm
 
         #ifdef OUTPUT_DATA
                 iteration_array[iteration] = (computedNorm / b_norm); // append to convergence array for graphing later
                 time_array[iteration] = (real)(clock() - start) / CLOCKS_PER_SEC;
         #endif
-
+        cudaDeviceSynchronize();
         // Check convergence and break if threshold met, part of step 5
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("S-Vector convergence achieved with norm: %f after %d iterations\n", computedNorm, iteration);
@@ -122,6 +124,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         // step 9
         scaledVectorAdd <<< gridSize, blockSize >>> (residualVector, s_vector, t_vector, neg_omega, vectorSize); // r = s - omega * t
         // step 11
+        cudaDeviceSynchronize();
         dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronization in euclideanNorm function
         // step 10
         //euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize); // calculate norm of residual vector
@@ -141,10 +144,6 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
         }
-        //if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
-        //    printf("\nDiverging solution detected after %d iterations! Norm of %f exceeds threshold of %d times original norm (%f)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
-        //    exit(EXIT_FAILURE);
-        //}
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));
         }
@@ -159,6 +158,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         // step 13
         compute_p <<< gridSize, blockSize >>> (p_vector, residualVector, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)
         iteration++; // count iterations to prevent endless loop
+
     }
     
     // destroy handles and free memory

@@ -54,19 +54,20 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
     e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // euclidean norm
 
-    #ifdef OUTPUT_DATA
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_CG.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/250k_CG.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_CG.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_CG.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_CG.txt";
-        //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_CG.txt";
-        char filename[] = "k_CG.txt";
-        real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
-        real* time_array = (real*)malloc(vectorSize * sizeof(real));
-        clock_t start = clock(), end;
-    #endif;
+#ifdef OUTPUT_DATA
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_CG.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/250k_CG.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_CG.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_CG.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_CG.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_CG.txt";
+    char filename[] = "k_CG.txt";
+    real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
+    real* time_array = (real*)malloc(vectorSize * sizeof(real));
+    clock_t start = clock(), end;
+#endif;
 
+    real temp;
     while (1) {
         dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
@@ -74,24 +75,16 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "ERROR FOUND");
         //step 2, p^T * (denominator_temp)
         dotProduct(cublasHandle, vectorSize, p_vector, 1, matA_p_vector, 1, &alpha_denominator); // defines alpha denominator
+
         cudaDeviceSynchronize();
         alpha = alpha_numerator / alpha_denominator;
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
-        
-        /*printf("%f %f %f %f\n", alpha_numerator, alpha_denominator, alpha, computedNorm);
-        if (iteration > 50) {
-            exit(EXIT_SUCCESS);
-        }*/
-
-        //printMatData(bulkdata->d_mat_row, bulkdata->d_mat_col, bulkdata->d_mat_value, bulkdata->matrix->nonzeros, bulkdata->matrix->nonzeros);
-        //exit(EXIT_SUCCESS);
 
         cublasAXPY(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
         
         cublasAXPY(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        //euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
         e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // euclidean norm
 
         #ifdef OUTPUT_DATA
@@ -111,10 +104,6 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
         }
-        //if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
-        //    printf("\nDiverging solution detected after %d iterations! Norm of %f exceeds threshold of %d times original norm (%f)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
-        //    exit(EXIT_FAILURE);
-        //}
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));
         }

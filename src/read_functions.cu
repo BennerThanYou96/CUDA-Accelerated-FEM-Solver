@@ -269,17 +269,6 @@ int32 coo_to_binary(const char* filename, const FEAData* bulkdata) {
 }
 
 int32 coo_from_binary(const char* filename, FEAData* bulkdata) {
-    /*
-    * Reads the matrix from the binary file.
-    *
-    * FILE:
-    * |- int32 row_count -|- int32 col_count -|- int32 non_zero_count -|
-    * |- int32 row[0] -|- int32 col[0] -|- real64 value[0] -|
-    * |- int32 row[1] -|- int32 col[1] -|- real64 value[1] -|
-    * |- int32 row[2] -|- int32 col[2] -|- real64 value[2] -|
-    * ...
-    * |- int32 row[non_zero_count-1] -|- int32 col[non_zero_count-1] -|- real64 value[non_zero_count-1] -|
-    */
     printf("\n---------- beginning matrix read ----------\n");
 
     FILE* fp = fopen(filename, "rb");

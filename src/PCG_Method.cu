@@ -65,7 +65,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, residualVector, CUDA_PRECISION), "vecRes descriptor fail");
 
     // residualVector = r = b - A*x, assuming x0 = 0, therefore r0 = b
-    checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector"); // THIS IS THE PROBLEM LINE!!!!!!!!!!
+    checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
 
     // Allocate memory for forwards-backwards solve
     size_t bufferSize_forward = 0, bufferSize_backward = 0;
@@ -105,35 +105,37 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize);
     e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // euclidean norm
 
-    #ifdef PROFILING
-        cudaProfilerStart();
-        nvtxRangePush("Region of Interest"); // Start profiling
-    #endif
-    #ifdef OUTPUT_DATA
-        //char fileSize[] = "86k";
-        //char fileSize[] = "250k";
-        //char fileSize[] = "500k";
-        //char fileSize[] = "1000k";
-        char fileSize[] = "k";
-        //char fileSize[] = "3600k";
-        char filename[256];
-        char *method;
-        switch (preconType) {
-        case JACOBI:
-            method = "Jacobi";
-            break;
-        case SSOR:
-            method = "SSOR";
-            break;
-        }
-        //snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sPCG.txt", fileSize, method);
-        snprintf(filename, 256, "%s_%sPCG.txt", fileSize, method);
-        real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
-        real* time_array = (real*)malloc(vectorSize * sizeof(real));
-        clock_t start = clock(), end;
-    #endif
+#ifdef PROFILING
+    cudaProfilerStart();
+#endif
+#ifdef OUTPUT_DATA
+    //char fileSize[] = "86k";
+    //char fileSize[] = "250k";
+    //char fileSize[] = "500k";
+    //char fileSize[] = "1000k";
+    char fileSize[] = "k";
+    //char fileSize[] = "3600k";
+    char filename[256];
+    char *method;
+    switch (preconType) {
+    case JACOBI:
+        method = "Jacobi";
+        break;
+    case SSOR:
+        method = "SSOR";
+        break;
+    }
+    //snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sPCG.txt", fileSize, method);
+    snprintf(filename, 256, "%s_%sPCG.txt", fileSize, method);
+    real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
+    real* time_array = (real*)malloc(vectorSize * sizeof(real));
+    clock_t start = clock(), end;
+#endif
 
     while (1) {
+#ifdef PROFILING
+        nvtxRangePush("Region of Interest"); // Start profiling
+#endif
         dotProduct(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
         //step 1, A * p = matA_p_vector:
@@ -150,8 +152,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         cublasAXPY(cublasHandle, vectorSize, &neg_alpha, matA_p_vector, 1, residualVector, 1); // calculate r_k+1
 
         // Compute the L2 (Lebesgue, Euclidean) norm of the residual vector and input b-vector
-        //euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize);
-        //cublasDnrm2(cublasHandle, vectorSize, residualVector, 1, &computedNorm);
         e_norm(cublasHandle, vectorSize, residualVector, 1, &computedNorm); // euclidean norm
 
         #ifdef OUTPUT_DATA
@@ -171,10 +171,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
         }
-        //if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected REMOVE THIS
-        //    printf("\nDiverging solution detected after %d iterations! Norm of %f exceeds threshold of %d times original norm (%f)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
-        //    exit(EXIT_FAILURE);
-        //}
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));
         }
@@ -198,18 +194,19 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
         //calculate p_k+1 = r_k+1 - beta*p_k
         inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
-
         iteration++; // count iterations to prevent endless loop
         #ifdef LARGE_PROFILING
         if (iteration >= 50) {
             exit(EXIT_SUCCESS);
         }
         #endif
-    }
-    #ifdef PROFILING
+#ifdef PROFILING
         nvtxRangePop(); // End profiling
-        cudaProfilerStop();  // Stop profiling
-    #endif
+#endif
+    }
+#ifdef PROFILING
+    cudaProfilerStop(); // Stop profiling
+#endif
     // copy result from device to host
     checkCudaError(cudaMemcpy(bulkdata->host_result_vector, bulkdata->d_xvec, bulkdata->matrix->dim * sizeof(real), cudaMemcpyDeviceToHost), "Failed to copy final result to host_result_vector");
 
