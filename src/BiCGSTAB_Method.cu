@@ -139,7 +139,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         }
         if (iteration > itermax) { // exit failure if maxiterations met
             printf("Max iterations of %d reached!", itermax);
-            exit(EXIT_FAILURE);
+            return -1;
         }
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
@@ -150,7 +150,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         if (isnan(computedNorm)) {
             printf("Error: Norm is NaN!\n");
             //return 0;
-            exit(EXIT_FAILURE);
+            return -1;
         }
         // step 12
         beta = (rho_plus_one / (rho + eps)) * (alpha / (omega + eps));

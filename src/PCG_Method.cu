@@ -93,6 +93,13 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     checkCusparseError(cusparseCreateDnVec(&vecP, vectorSize, p_vector, CUDA_PRECISION), "p_vector descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vec_MatA_P_desc, vectorSize, matA_p_vector, CUDA_PRECISION), "matA_p_vector descriptor fail");
 
+
+    cudaMemGetInfo(&freeMemStart, &totalMem);
+    if (freeMemStart == 0) {
+        cudaFree(bulkdata->d_mat_row);
+        printf("\n\nWARNING: Matrix COO row index data deleted to save GPU memory!\n\n");
+    }
+
     // temp variables for while loop
     real alpha_numerator, alpha_denominator, beta_numerator, beta_denominator;
     int iteration = 0, itermax = 100000;
@@ -107,6 +114,12 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
 #ifdef PROFILING
     cudaProfilerStart();
+#endif
+#ifdef SINGLE_PRECISION
+    real eps = 1e-38; // stabilization variable
+    //real eps = 0; // stabilization variable
+#else
+    real eps = 0;
 #endif
 #ifdef OUTPUT_DATA
     //char fileSize[] = "86k";
@@ -132,6 +145,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     clock_t start = clock(), end;
 #endif
 
+
     while (1) {
 #ifdef PROFILING
         nvtxRangePush("Region of Interest"); // Start profiling
@@ -144,7 +158,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         dotProduct(cublasHandle, vectorSize, p_vector, 1, matA_p_vector, 1, &alpha_denominator); // defines alpha denominator
         cudaDeviceSynchronize();
         
-        alpha = alpha_numerator / alpha_denominator;
+        alpha = alpha_numerator / (alpha_denominator+eps);
         neg_alpha = -alpha; // set alpha negative to account for r_k+1 = r_k - alpha*A*p_k
 
         cublasAXPY(cublasHandle, vectorSize, &alpha, p_vector, 1, bulkdata->d_xvec, 1); // calculate x_k+1, null_vec becomes xvec for this operation
@@ -166,7 +180,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         }
         if (iteration > itermax) { // exit failure if maxiterations met
             printf("Max iterations of %d reached!", itermax);
-            exit(EXIT_FAILURE);
+            return -1;
         }
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
@@ -176,7 +190,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         }
         if (isnan(computedNorm)) {
             printf("Error: Norm is NaN!\n");
-            exit(EXIT_FAILURE);
+            return -1;
         }
 
         switch (preconType) {
@@ -190,13 +204,13 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
         dotProduct(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1
         cudaDeviceSynchronize();
-        beta = beta_numerator / alpha_numerator; // alpha_numerator = beta_denominator, we can skip a calculation and an assignment by using alpha_numerator directly
+        beta = beta_numerator / (alpha_numerator+eps); // alpha_numerator = beta_denominator, we can skip a calculation and an assignment by using alpha_numerator directly
 
         //calculate p_k+1 = r_k+1 - beta*p_k
         inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
         iteration++; // count iterations to prevent endless loop
         #ifdef LARGE_PROFILING
-        if (iteration >= 50) {
+        if (iteration >= 1) {
             exit(EXIT_SUCCESS);
         }
         #endif
@@ -233,7 +247,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     cudaFree(p_vector);
     cudaFree(matA_p_vector);
     cudaFree(z_vector);
-
 
     cudaFree(L_matrix->d_matC_row);
     cudaFree(L_matrix->d_matC_col);

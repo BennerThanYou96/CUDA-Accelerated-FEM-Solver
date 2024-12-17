@@ -99,7 +99,7 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         }
         if (iteration > itermax) { // exit failure if maxiterations met
             printf("Max iterations of %d reached!", itermax);
-            exit(EXIT_FAILURE);
+            return -1;
         }
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
@@ -109,7 +109,7 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         }
         if (isnan(computedNorm)) {
             printf("Error: Norm is NaN!\n");
-            exit(EXIT_FAILURE);
+            return -1;
         }
 
         dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &beta_numerator); // beta_numerator = r_k+1^T * r_k+1

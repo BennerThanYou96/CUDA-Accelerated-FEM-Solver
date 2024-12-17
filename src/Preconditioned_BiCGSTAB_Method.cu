@@ -162,7 +162,6 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         break;
     }
 
-
     snprintf(filename, 256, "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/%s_%sBIC.txt", fileSize, method);
     //snprintf(filename, 256, "%s_%sBIC.txt", fileSize, method);
     real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
@@ -248,7 +247,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         }
         if (iteration > itermax) { // exit failure if maxiterations met
             printf("Max iterations of %d reached!", itermax);
-            exit(EXIT_FAILURE);
+            return -1;
         }
         if (iteration == 0) { // set original norm for divergence criteria
             originalNorm = computedNorm;
@@ -263,7 +262,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         if (isnan(computedNorm)) {
             printf("Error: Norm is NaN! Iteration: %d\n", iteration);
             //return 0;
-            exit(EXIT_FAILURE);
+            return -1;
         }
         // step 14
         beta = (rho_plus_one / (rho + eps)) * (alpha / (omega + eps));
