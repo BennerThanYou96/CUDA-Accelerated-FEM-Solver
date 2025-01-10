@@ -36,8 +36,8 @@ char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kM
 #ifdef CMD
 #include <string.h> // required for strcmp
 int main(int argc, char* argv[]) {
-    if (argc < 3) {
-        printf("Usage: %s <vector_file> <matrix_file> [--CG] [--JacobiPCG] [--SSORPCG] [--BIC] [--JacobiBIC] [--SSORBIC]\n", argv[0]);
+    if (argc < 4) {
+        printf("Usage: %s <Matrix_file> <vector_file> [--CG] [--JacobiPCG] [--SSORPCG] [--BIC] [--JacobiBIC] [--SSORBIC]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
