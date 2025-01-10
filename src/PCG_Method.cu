@@ -12,8 +12,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
-    real computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variable to hold the computed norm of the residual vector
-    int divergenceThreshold = 10; // used to exit diverging solution
+    real computedNorm, convergenceTolerance = 1e-9, b_norm; // Variable to hold the computed norm of the residual vector
     real* residualVector; // save a vector to the GPU to calculate residuals quickly with cublas
     real* matA_p_vector, * p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     real cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -101,7 +100,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     }
 
     // temp variables for while loop
-    real alpha_numerator, alpha_denominator, beta_numerator, beta_denominator;
+    real alpha_numerator, alpha_denominator, beta_numerator;
     int iteration = 0, itermax = 100000;
     real neg_alpha;
     real one = 1.0;
@@ -145,11 +144,11 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     clock_t start = clock(), end;
 #endif
 
-
     while (1) {
-#ifdef PROFILING
+        #ifdef PROFILING
+        nvtxMark("Iteration Begin Launch"); // vertical line
         nvtxRangePush("Region of Interest"); // Start profiling
-#endif
+        #endif
         dotProduct(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
         //step 1, A * p = matA_p_vector:
@@ -182,9 +181,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
             printf("Max iterations of %d reached!", itermax);
             return -1;
         }
-        if (iteration == 0) { // set original norm for divergence criteria
-            originalNorm = computedNorm;
-        }
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));
         }
@@ -209,14 +205,15 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         //calculate p_k+1 = r_k+1 - beta*p_k
         inPlace_scaledVectorAdd <<< gridSize, blockSize >>> (p_vector, z_vector, beta, vectorSize);
         iteration++; // count iterations to prevent endless loop
+
+        #ifdef PROFILING
+        nvtxRangePop(); // End profiling
+        #endif        
         #ifdef LARGE_PROFILING
         if (iteration >= 1) {
             exit(EXIT_SUCCESS);
         }
         #endif
-#ifdef PROFILING
-        nvtxRangePop(); // End profiling
-#endif
     }
 #ifdef PROFILING
     cudaProfilerStop(); // Stop profiling

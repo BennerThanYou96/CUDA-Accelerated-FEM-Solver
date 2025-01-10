@@ -11,6 +11,7 @@ Global
 		Release_52|x64 = Release_52|x64
 		Release_61|x64 = Release_61|x64
 		Release_75|x64 = Release_75|x64
+		Release_80|x64 = Release_80|x64
 		Release_86|x64 = Release_86|x64
 		Release|x64 = Release|x64
 	EndGlobalSection
@@ -23,6 +24,8 @@ Global
 		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release_61|x64.Build.0 = Release_61|x64
 		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release_75|x64.ActiveCfg = Release_75|x64
 		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release_75|x64.Build.0 = Release_75|x64
+		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release_80|x64.ActiveCfg = Release_80|x64
+		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release_80|x64.Build.0 = Release_80|x64
 		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release_86|x64.ActiveCfg = Release_86|x64
 		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release_86|x64.Build.0 = Release_86|x64
 		{D9C5F420-504F-4595-B2B0-EA81A73E2637}.Release|x64.ActiveCfg = Release|x64

@@ -8,7 +8,7 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
-    real computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
+    real computedNorm, convergenceTolerance = 1e-9, b_norm; // Variables to hold the computed norm of the residual vector
     real* residualVector, *r_hat_vector; // save a vector to the GPU to calculate residuals quickly with cublas, and r_hat which is constant vector copy of r0 = b
     real* v_vector, *p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     real cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -63,11 +63,11 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
 #ifdef OUTPUT_DATA
-    char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_BiCGSTAB.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/250k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_BiCGSTAB.txt";
-    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_BiCGSTAB.txt";
+    char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_BiCGSTAB.txt";
     //char filename[] = "k_BiCGSTAB.txt";
     real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
@@ -140,9 +140,6 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
         if (iteration > itermax) { // exit failure if maxiterations met
             printf("Max iterations of %d reached!", itermax);
             return -1;
-        }
-        if (iteration == 0) { // set original norm for divergence criteria
-            originalNorm = computedNorm;
         }
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));

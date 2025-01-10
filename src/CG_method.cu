@@ -9,8 +9,7 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
-    real computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
-    int divergenceThreshold = 10; // used to exit diverging solution // Variables to hold the computed norm of the residual vector
+    real computedNorm, convergenceTolerance = 1e-9, b_norm; // Variables to hold the computed norm of the residual vector
     real *residualVector; // save a vector to the GPU to calculate residuals quickly with cublas
     real *matA_p_vector, *p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     real cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
@@ -38,10 +37,9 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     checkCusparseError(cusparseCreateDnVec(&vec_MatA_P_desc, bulkdata->matrix->dim, matA_p_vector, CUDA_PRECISION), "matA_p_vector descriptor fail");
 
     // temp variables for while loop
-    real alpha_numerator, alpha_denominator, beta_numerator, beta_denominator;
+    real alpha_numerator, alpha_denominator, beta_numerator;
     int iteration = 0, itermax = 100000;
     real neg_alpha; // used for residual calculation
-    real one = 1.0; // used for p_k+1 calculation
     real* d_result;
     cudaMalloc(&d_result, sizeof(real));
 
@@ -67,7 +65,6 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
     clock_t start = clock(), end;
 #endif;
 
-    real temp;
     while (1) {
         dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &alpha_numerator); // alpha_numerator = r^T * r
         // alpha_denominator  = p^T * A * p, done in two steps
@@ -100,9 +97,6 @@ int CG_method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAD
         if (iteration > itermax) { // exit failure if maxiterations met
             printf("Max iterations of %d reached!", itermax);
             return -1;
-        }
-        if (iteration == 0) { // set original norm for divergence criteria
-            originalNorm = computedNorm;
         }
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));

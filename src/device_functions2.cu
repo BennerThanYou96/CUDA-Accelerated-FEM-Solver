@@ -357,7 +357,7 @@ void initialize_cusparse_descriptors(FEAData* bulkdata, cusparseHandle_t handle,
         bufferSize);
 
     // Allocate buffer if necessary
-    if (bufferSize > 0) {
+    if (*bufferSize > 0) {
         cudaMalloc(dBuffer, *bufferSize);
     }
 }
@@ -403,7 +403,7 @@ void printMatData(int* row, int* col, real* value, int arraySize, int limit) {
     cudaMemcpy(values, value, arraySize * sizeof(real), cudaMemcpyDeviceToHost);
     printf("\n");
     for (int i = 0; i < limit; i++) {
-        printf("%d %d %d\n", rows[i], cols[i], values[i]);
+        printf("%d %d %f\n", rows[i], cols[i], values[i]);
     }
     printf("\n");
 }

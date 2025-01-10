@@ -30,9 +30,8 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     size_t bufferSize = 0; // cuSparse buffer variables
     void* dBuffer = NULL;
 
-    real computedNorm, convergenceTolerance = 1e-9, b_norm, originalNorm; // Variables to hold the computed norm of the residual vector
-    int divergenceThreshold = 100; // used to exit diverging solution
-    real* residualVector, * r_hat_vector; // save a vector to the GPU to calculate residuals quickly with cublas, and r_hat which is constant vector copy of r0 = b
+    real computedNorm, convergenceTolerance = 1e-9, b_norm; // Variables to hold the computed norm of the residual vector
+    real* res_vec, * r_hat_vector; // save a vector to the GPU to calculate residuals quickly with cublas, and r_hat which is constant vector copy of r0 = b
     real* v_vector, * p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     real cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
     real alpha, beta, omega, rho, rho_plus_one; // scalar values
@@ -50,7 +49,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     L_matrix->matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // allocate host-side matrix memory
     cusparseSpMatDescr_t matL; // cusparse descriptor for lower triangular matrix
 
-    size_t bufferSize_forward = 0, bufferSize_backward = 0, buffersize_triangular = 0;
+    size_t bufferSize_forward = 0, bufferSize_backward = 0;
     void* b_forward = nullptr, * b_backward = nullptr, * b_triangular = nullptr;
     cusparseSpSVDescr_t spSVforward = NULL, spSVbackward = NULL, spSVtriangular = NULL;
     cusparseSpSV_createDescr(&spSVtriangular);
@@ -61,7 +60,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     switch (preconType) { // select preconditioner
     case JACOBI:
         printf("\nInitializing Jacobi Preconditioner\n");
-        jacobi_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL);
+        jacobi_preconditioner(cusparseHandle, bulkdata, L_matrix, &matL); // directly creates and stores the inverse of the Jacobi, reduces computations later on
         iteration_print = 1000;
         break;
     case SSOR:
@@ -78,7 +77,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         exit(EXIT_FAILURE);
     }
     
-    checkCudaError(cudaMalloc(&residualVector, vectorSize * sizeof(real)), "Failed to allocate deviceResidualVector");
+    checkCudaError(cudaMalloc(&res_vec, vectorSize * sizeof(real)), "Failed to allocate deviceResidualVector");
     checkCudaError(cudaMalloc(&p_vector, vectorSize * sizeof(real)), "Failed to allocate p_vector");
     checkCudaError(cudaMalloc(&v_vector, vectorSize * sizeof(real)), "Failed to allocate matA_p_vector"); // temporary variable for A*p
     checkCudaError(cudaMalloc(&r_hat_vector, vectorSize * sizeof(real)), "Failed to initialize r_hat_vector"); // constant vector, copy of r0
@@ -93,7 +92,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
 
     // residualVector = r = b - A*x
     // assume x0 = 0, therefore r0 = b and p0 = r0 = b
-    checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
+    checkCudaError(cudaMemcpy(res_vec, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
     checkCudaError(cudaMemcpy(p_vector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to p_vector"); // p0 = r0 = b
     checkCudaError(cudaMemcpy(r_hat_vector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to r_hat"); // p0 = r0 = r_hat = b
     checkCudaError(cudaMemset(v_vector, 0, vectorSize * sizeof(real)), "Failed to initialize matA_p_vector"); // initialize to 0 for first call
@@ -109,7 +108,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_PRECISION), "vecTempA_asMat descriptor failed"); // used for cusparse functions which require dense matrix
     checkCusparseError(cusparseCreateDnVec(&vecKS, vectorSize, ks_vector, CUDA_PRECISION), "vecKS_asMat descriptor failed");
     checkCusparseError(cusparseCreateDnVec(&vecKT, vectorSize, kt_vector, CUDA_PRECISION), "vecKT_asMat descriptor failed");
-    checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, residualVector, CUDA_PRECISION), "vecRes_asMat descriptor failed");
+    checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, res_vec, CUDA_PRECISION), "vecRes_asMat descriptor failed");
     checkCusparseError(cusparseCreateDnVec(&vecY, vectorSize, y_vector, CUDA_PRECISION), "vecY descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecZ, vectorSize, z_vector, CUDA_PRECISION), "vecZ descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vecP, vectorSize, p_vector, CUDA_PRECISION), "p_vector descriptor fail");
@@ -141,15 +140,15 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
 
     //create_r_hat(r_hat_vector, vectorSize);
     //euclideanNorm(gridSize, blockSize, residualVector, d_result, &b_norm, vectorSize); // calculate norm of b-vector, never changes
-    e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // Euclidean Norm
-    dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
+    e_norm(cublasHandle, vectorSize, res_vec, 1, &b_norm); // Euclidean Norm
+    dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, res_vec, 1, &rho); // alpha_numerator = r^T * r
 
 #ifdef OUTPUT_DATA
-    char fileSize[] = "86k";
+    //char fileSize[] = "86k";
     //char fileSize[] = "250k";
     //char fileSize[] = "500k";
     //char fileSize[] = "1000k";
-    //char fileSize[] = "k";
+    char fileSize[] = "2000k";
     //char fileSize[] = "3600k";
     char filename[256];
     char* method;
@@ -195,7 +194,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         // step 4
         scaledVectorAdd <<< gridSize, blockSize >>> (h_vector, bulkdata->d_xvec, y_vector, alpha, vectorSize); // h = x + alpha*y
         // step 5
-        scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, residualVector, v_vector, neg_alpha, vectorSize); // s = r - alpha*v
+        scaledVectorAdd <<< gridSize, blockSize >>> (s_vector, res_vec, v_vector, neg_alpha, vectorSize); // s = r - alpha*v
         euclideanNorm(gridSize, blockSize, s_vector, d_result, &computedNorm, vectorSize); // calculate norm of s-vector
 
         #ifdef OUTPUT_DATA
@@ -221,9 +220,17 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         }
         // step 8
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecZ, &cs_beta, vecT, CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "A*z mat-vec multiplication failed"); // t = A*z
-        // step 9
-        solveSparseTriangularSystem(cusparseHandle, matL, vecKS, vecS, spSVtriangular); // K * x = s
-        solveSparseTriangularSystem(cusparseHandle, matL, vecKT, vecT, spSVtriangular); // K * x = t
+        // step 9 (calculate omega)
+        switch (preconType) {
+        case JACOBI:
+            Jacobi_Solve <<< gridSize, blockSize >>> (kt_vector, L_matrix->d_matC_value, t_vector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
+            Jacobi_Solve <<< gridSize, blockSize >>> (ks_vector, L_matrix->d_matC_value, s_vector, vectorSize); // solve M*z_(k+1) = r_(k+1) without triangular solve, much faster with simple kernel
+            break;
+        case SSOR:
+            solveSparseTriangularSystem(cusparseHandle, matL, vecKS, vecS, spSVtriangular); // K * x = s
+            solveSparseTriangularSystem(cusparseHandle, matL, vecKT, vecT, spSVtriangular); // K * x = t
+            break;
+        }
         dotProduct(cublasHandle, vectorSize, kt_vector, 1, ks_vector, 1, &omega_numerator); // defines omega denominator
         dotProduct(cublasHandle, vectorSize, kt_vector, 1, kt_vector, 1, &omega_denominator); // defines omega denominator
         cudaDeviceSynchronize();
@@ -232,11 +239,11 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         // step 10
         scaledVectorAdd <<< gridSize, blockSize >>> (bulkdata->d_xvec, h_vector, z_vector, omega, vectorSize); // x = h + omega * z
         // step 11
-        scaledVectorAdd <<< gridSize, blockSize >>> (residualVector, s_vector, t_vector, neg_omega, vectorSize); // r = s - omega * t
+        scaledVectorAdd <<< gridSize, blockSize >>> (res_vec, s_vector, t_vector, neg_omega, vectorSize); // r = s - omega * t
         // step 13
-        dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, residualVector, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronization in euclidean norm
+        dotProduct(cublasHandle, vectorSize, r_hat_vector, 1, res_vec, 1, &rho_plus_one); // calculate rho_(k+1) before cudaDeviceSynchronization in euclidean norm
         // step 12
-        euclideanNorm(gridSize, blockSize, residualVector, d_result, &computedNorm, vectorSize); // calculate norm of residual vector
+        euclideanNorm(gridSize, blockSize, res_vec, d_result, &computedNorm, vectorSize); // calculate norm of residual vector
 
         // Check convergence and break if threshold met, part of step 12
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
@@ -249,13 +256,6 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
             printf("Max iterations of %d reached!", itermax);
             return -1;
         }
-        if (iteration == 0) { // set original norm for divergence criteria
-            originalNorm = computedNorm;
-        }
-        //if (computedNorm >= originalNorm * divergenceThreshold) { // exit failure if divergence detected
-        //    printf("\nDiverging solution detected after %d iterations! Norm of %f exceeds threshold of %d times original norm (%f)\n", iteration, computedNorm, divergenceThreshold, originalNorm);
-        //    exit(EXIT_FAILURE);
-        //}
         if (iteration % iteration_print == 0) {
             printf("Iteration: %d   Norm: %f\n", iteration, (computedNorm / b_norm));
         }
@@ -268,7 +268,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
         beta = (rho_plus_one / (rho + eps)) * (alpha / (omega + eps));
         rho = rho_plus_one; // update rho for next iteration
         // step 15
-        compute_p <<< gridSize, blockSize >>> (p_vector, residualVector, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)
+        compute_p <<< gridSize, blockSize >>> (p_vector, res_vec, v_vector, beta, omega, vectorSize); // p_(k+1) = r_k + beta*(p_k - omega * v_k)
         
         iteration++; // count iterations to prevent endless loop
     }
@@ -297,7 +297,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
     cusparseSpSV_destroyDescr(spSVbackward);
     cusparseSpSV_destroyDescr(spSVtriangular);
 
-    cudaFree(residualVector);
+    cudaFree(res_vec);
     cudaFree(r_hat_vector);
     cudaFree(p_vector);
     cudaFree(v_vector);
@@ -330,4 +330,7 @@ int Preconditioned_BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle
 
     printf("\n------end Preconditioned BiCGSTAB method------\n");
     return iteration;
+}
+int PBiCGSTABv2(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEAData* bulkdata, Preconditioner preconType) {
+    return 0;
 }
