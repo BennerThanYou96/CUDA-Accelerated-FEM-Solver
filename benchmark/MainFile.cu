@@ -11,7 +11,7 @@
 
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
-//
+
 char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kVec.b";
 char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kMat.coo";
 //
@@ -23,7 +23,7 @@ char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kM
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kMat.coo";
-
+//
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
 //
@@ -79,50 +79,14 @@ int main(int argc, char* argv[]) {
     printf("Vector file: %s\n", vectorFile);
     printf("Methods: CG=%d, JacobiPCG=%d, SSORPCG=%d, BIC=%d, JacobiBIC=%d, SSORBIC=%d\n",
         CG, JacobiPCG, SSORPCG, BIC, JacobiBIC, SSORBIC);
-#endif
-
-#ifndef CMD
+#else
 int main() {
-
-    //FILE* file = fopen(binaryFile, "rb");
-    //if (!file) {
-    //    perror("Failed to open binary file");
-    //    return;
-    //}
-
-    //int32 row_count, col_count, non_zero_count;
-
-    //// Read the header
-    //fread(&row_count, sizeof(int32), 1, file);
-    //fread(&col_count, sizeof(int32), 1, file);
-    //fread(&non_zero_count, sizeof(int32), 1, file);
-
-    //printf("Row Count: %d\n", row_count);
-    //printf("Column Count: %d\n", col_count);
-    //printf("Non-zero Count: %d\n", non_zero_count);
-
-    //fclose(file);
-
     int CG = 1;
     int JacobiPCG = 1;
     int SSORPCG = 0;
     int BIC = 0;
     int JacobiBIC = 0;
     int SSORBIC = 0;
-
-    //int CG = 0;
-    //int JacobiPCG = 0;
-    //int SSORPCG = 0;
-    //int BIC = 1;
-    //int JacobiBIC = 1;
-    //int SSORBIC = 1;
-
-    /*int CG = 1;
-    int JacobiPCG = 1;
-    int SSORPCG = 1;
-    int BIC = 1;
-    int JacobiBIC = 1;
-    int SSORBIC = 1;*/
 #endif
 
     int binaryRead = 1;
@@ -161,8 +125,6 @@ int main() {
 #else
     printf("USING DOUBLE PRECISION\n");
 #endif
-
-
 
     FEAData bulkdata; // store all data in a single struct to pass into functions later on
     bulkdata.matrix = (MatrixEntry*)malloc(sizeof(MatrixEntry)); // Allocate matrix struct memorys

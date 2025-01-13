@@ -358,6 +358,9 @@
       <Include>./include</Include>
       <Defines>CMD</Defines>
     </CudaCompile>
+    <CudaLink>
+      <Optimization>O2</Optimization>
+    </CudaLink>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release(Static)|x64'">
     <ClCompile>

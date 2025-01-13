@@ -1,5 +1,4 @@
 #include <preconditioners.h>
-
 #include <thrust/device_vector.h>
 #include <thrust/sort.h>
 #include <thrust/iterator/zip_iterator.h>
@@ -22,35 +21,6 @@ void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_
     cudaMemcpy(d_cooCol, thrust::raw_pointer_cast(cooCol.data()), nnz * sizeof(int), cudaMemcpyDeviceToDevice);
     cudaMemcpy(d_cooVal, thrust::raw_pointer_cast(cooVal.data()), nnz * sizeof(real), cudaMemcpyDeviceToDevice);
 }
-//
-//void sortCOOMatrixWithThrust(int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, real* d_cooVal) {
-//    int chunk_size = 1000000;
-//    int num_chunks = (nnz + chunk_size - 1) / chunk_size; // Calculate the number of chunks
-//
-//    for (int chunk = 0; chunk < num_chunks; ++chunk) {
-//        // Determine the start and end indices for this chunk
-//        int start = chunk * chunk_size;
-//        int end = ((chunk + 1) * chunk_size < nnz) ? (chunk + 1) * chunk_size : nnz;
-//
-//        // Wrap the chunk with Thrust device vectors
-//        thrust::device_vector<int> chunkRow(d_cooRow + start, d_cooRow + end);
-//        thrust::device_vector<int> chunkCol(d_cooCol + start, d_cooCol + end);
-//        thrust::device_vector<real> chunkVal(d_cooVal + start, d_cooVal + end);
-//
-//        // Sort the chunk by row and column
-//        thrust::sort_by_key(
-//            thrust::make_zip_iterator(thrust::make_tuple(chunkRow.begin(), chunkCol.begin())),
-//            thrust::make_zip_iterator(thrust::make_tuple(chunkRow.end(), chunkCol.end())),
-//            chunkVal.begin());
-//
-//        // Copy the sorted chunk back to the original arrays
-//        cudaMemcpy(d_cooRow + start, thrust::raw_pointer_cast(chunkRow.data()), (end - start) * sizeof(int), cudaMemcpyDeviceToDevice);
-//        cudaMemcpy(d_cooCol + start, thrust::raw_pointer_cast(chunkCol.data()), (end - start) * sizeof(int), cudaMemcpyDeviceToDevice);
-//        cudaMemcpy(d_cooVal + start, thrust::raw_pointer_cast(chunkVal.data()), (end - start) * sizeof(real), cudaMemcpyDeviceToDevice);
-//    }
-//
-//    // After sorting individual chunks, a final merge step is required (not shown here).
-//}
 
 void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz, int* d_cooRow, int* d_cooCol, real* d_cooVal) {
     // Step 1: Create arrays for sorted values and permutation, permutation is used for sorting value array after row-column sort
@@ -73,24 +43,24 @@ void sortCOOMatrix(cusparseHandle_t cusparseHandle, int rows, int cols, int nnz,
 
     // Step 3: Determine buffer size required for sorting
     checkCusparseError(cusparseXcoosort_bufferSizeExt(cusparseHandle, rows, cols, nnz, d_cooRow, d_cooCol, &bufferSize), "Failed to determine buffer size for COO sorting");
+    printf("\nSort buffer requires %zu MB of memory\n", bufferSize / (1024*1024));
 
-    // Allocate the buffer memory needed for sorting
-    //checkCudaError(cudaMalloc(&d_buffer, bufferSize), "Failed to allocate buffer for sorting");
-    checkCudaError(cudaMallocManaged(&d_buffer, bufferSize), "Failed to allocate managed buffer for sorting");
+    // Step 4: Allocate the buffer memory needed for sorting
+    checkCudaError(cudaMalloc(&d_buffer, bufferSize), "Failed to allocate buffer for sorting");
 
-    // Step 4: Create an identity permutation array to retain initial order
+    // Step 5: Create an identity permutation array to retain initial order
     checkCusparseError(cusparseCreateIdentityPermutation(cusparseHandle, nnz, d_permutation), "Failed to create identity permutation");
 
-    // Step 5: Sort the COO matrix by rows (and by columns within rows)
+    // Step 6: Sort the COO matrix by rows (and by columns within rows)
     checkCusparseError(cusparseXcoosortByRow(cusparseHandle, rows, cols, nnz, d_cooRow, d_cooCol, d_permutation, d_buffer), "Failed to sort COO matrix by rows");
 
-    // Step 6: Apply the sorted permutation to the values array to reorder them according to sorted row and column indices
+    // Step 7: Apply the sorted permutation to the values array to reorder them according to sorted row and column indices
     checkCusparseError(cusparseGather(cusparseHandle, vec_values, vec_permutation), "Failed to gather sorted values");
 
-    // Step 7: Copy sorted values back to the original values array
+    // Step 8: Copy sorted values back to the original values array
     checkCudaError(cudaMemcpy(d_cooVal, d_values_sorted, nnz * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy sorted values back to the original array");
 
-    // Step 8: Clean up allocated resources
+    // Step 9: Clean up allocated resources
     checkCusparseError(cusparseDestroyDnVec(vec_values), "Failed to destroy dense vector descriptor");
     checkCusparseError(cusparseDestroySpVec(vec_permutation), "Failed to destroy sparse vector descriptor");
     checkCudaError(cudaFree(d_values_sorted), "Failed to free sorted values memory");
