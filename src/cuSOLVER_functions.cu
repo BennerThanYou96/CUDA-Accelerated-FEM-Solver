@@ -90,7 +90,7 @@ void cuSOLVER_cholesky(cusolverSpHandle_t cusolverHandle, FEAData* bulkdata) {
         bulkdata->d_mat_col,
         bulkdata->d_bvector,
         convergence_tolerance,
-        3, // 0 Doesn't work! 1 and 2 both take approximately three times longer
+        3, // 0 Doesn't work without RCM! 1 and 2 both take approximately three times longer than 3.
         bulkdata->d_xvec,
         &singularity), "Cholesky solve failed");
 #endif
@@ -122,6 +122,27 @@ void save_RCM_file(char* filename, FEAData* bulkdata) {
     // Close the file
     fclose(file);
     printf("RCM matrix saved to %s\n", filename);
+
+
+    char vectorFilename[] = "C:/Users/benne/OneDrive/BA 2/Code/RCM_vector.txt";
+    VectorEntry* vector = bulkdata->vector;
+
+    // Open file for writing
+    FILE* vectorFile = fopen(vectorFilename, "w");
+    if (vectorFile == NULL) {
+        printf("Error: Could not open file %s for writing.\n", vectorFilename);
+        return;
+    }
+
+    // Write matrix entries in "row col value" format
+    for (int i = 0; i < matrix->dim; i++) {
+        //printf("%d %d %.15g\n", cooRows[i], newColumns[i], newValues[i]);
+        fprintf(vectorFile, "%.15g\n", vector->value[i]);
+    }
+
+    // Close the file
+    fclose(vectorFile);
+    printf("RCM matrix saved to %s\n", vectorFilename);
 }
 
 void RCM_sort(cusparseHandle_t cusparseHandle, cusolverSpHandle_t cusolverHandle, FEAData* bulkdata, int RCMsave) {

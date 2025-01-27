@@ -38,6 +38,7 @@
     <ClInclude Include="include\BiCGSTAB_Method.h" />
     <ClInclude Include="include\CG_method.h" />
     <ClInclude Include="include\common_includes.h" />
+    <ClInclude Include="include\cond_est.h" />
     <ClInclude Include="include\cuSOLVER_functions.h" />
     <ClInclude Include="include\device_functions2.h" />
     <ClInclude Include="include\host_functions.h" />
@@ -57,6 +58,11 @@
     <CudaCompile Include="src\Preconditioned_BiCGSTAB_Method.cu" />
     <CudaCompile Include="src\preconditioners.cu" />
     <CudaCompile Include="src\read_functions.cu" />
+  </ItemGroup>
+  <ItemGroup>
+    <CudaCompile Include="src\cond_est.cu">
+      <FileType>Document</FileType>
+    </CudaCompile>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{D9C5F420-504F-4595-B2B0-EA81A73E2637}</ProjectGuid>

@@ -150,10 +150,10 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         nvtxRangePush("Region of Interest"); // Start profiling
         #endif
         dotProduct(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
-        // alpha_denominator  = p^T * A * p, done in two steps
+        // alpha_denominator  = p^T * A * p, calculated in two steps
         //step 1, A * p = matA_p_vector:
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "mat-vec multiplication failed");
-        //step 2, p^T * (denominator_temp)
+        //step 2, p^T * matA_p_vector
         dotProduct(cublasHandle, vectorSize, p_vector, 1, matA_p_vector, 1, &alpha_denominator); // defines alpha denominator
         cudaDeviceSynchronize();
         

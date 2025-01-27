@@ -8,13 +8,14 @@
 #include <Preconditioned_BiCGSTAB_Method.h>
 #include <preconditioners.h> // used for COO sorting before CSR conversion
 #include <cuSOLVER_functions.h>
+#include <cond_est.h>
 
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
-
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kVec.b";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kMat.coo";
 //
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kMat.coo";
+
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
 //
@@ -26,12 +27,9 @@ char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kM
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kMat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/7800k/7800kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/7800k/7800kMat.coo";
+
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kVec.b";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kMat.coo";
 
 #ifdef CMD
 #include <string.h> // required for strcmp
@@ -81,19 +79,20 @@ int main(int argc, char* argv[]) {
         CG, JacobiPCG, SSORPCG, BIC, JacobiBIC, SSORBIC);
 #else
 int main() {
-    int CG = 1;
-    int JacobiPCG = 1;
+    int CG = 0;
+    int JacobiPCG = 0;
     int SSORPCG = 0;
     int BIC = 0;
     int JacobiBIC = 0;
     int SSORBIC = 0;
+    
 #endif
 
     int binaryRead = 1;
     int binaryWrite = 0;
     int RCM = 0;
     int RCMsave = 0;
-    //int mat7800k = 1;
+    int estimate_condition_number = 1;
 
     size_t freeMemStart, freeMemEnd, totalMem;
     cudaMemGetInfo(&freeMemStart, &totalMem);
@@ -194,7 +193,7 @@ int main() {
     end = clock();
     printf("CSR conversion completed in %f seconds\n\n\n", ((double)(end - start) / CLOCKS_PER_SEC));
 
-    if (RCM != 0) {
+    if (RCM) {
         printf("Applying reverse Cuthill-McKee algorithm\n");
         RCM_sort(cusparseHandle, cusolverHandle, &bulkdata, RCMsave);
         printf("Reverse Cuthill-McKee algorithm complete. Converting to CSR.\n");
@@ -205,7 +204,12 @@ int main() {
         printf("CSR conversion complete\n\n\n");
     }
 
-     //_______________ CUDA _____________________
+    double approx_condition_number;
+    if (estimate_condition_number) {
+        approx_condition_number = condest(cusparseHandle, cublasHandle, &bulkdata);
+    }
+
+    //_______________ CUDA _____________________
     double CG_time = 0, JACOBIPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
     int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
 

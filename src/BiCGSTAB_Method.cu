@@ -62,16 +62,19 @@ int BiCGSTAB_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle
     e_norm(cublasHandle, vectorSize, residualVector, 1, &b_norm); // Euclidean Norm
     dotProduct(cublasHandle, vectorSize, residualVector, 1, residualVector, 1, &rho); // alpha_numerator = r^T * r
 
+
 #ifdef OUTPUT_DATA
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/86k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/250k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/500k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/1000k_BiCGSTAB.txt";
-    char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_BiCGSTAB.txt";
+    //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/2000k_BiCGSTAB.txt";
     //char filename[] = "C:/Users/benne/OneDrive/BA 2/Code/Convergence Data/3600k_BiCGSTAB.txt";
     //char filename[] = "k_BiCGSTAB.txt";
+    char filename[256];
     real* iteration_array = (real*)malloc(vectorSize * sizeof(real));
     real* time_array = (real*)malloc(vectorSize * sizeof(real));
+    //snprintf(filename, 256, "T1000_Iter%d.txt", BigIter+1);
     clock_t start = clock(), end;
 #endif
 #ifdef SINGLE_PRECISION
