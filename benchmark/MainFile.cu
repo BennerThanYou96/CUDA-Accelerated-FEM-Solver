@@ -15,7 +15,7 @@ char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bin
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kMat.coo";
-
+//
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
 //
@@ -24,12 +24,12 @@ char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bin
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kMat.coo";
-//
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
 
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kVec.b";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kMat.coo";
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kMat.coo";
 
 #ifdef CMD
 #include <string.h> // required for strcmp
@@ -80,7 +80,7 @@ int main(int argc, char* argv[]) {
 #else
 int main() {
     int CG = 0;
-    int JacobiPCG = 0;
+    int JacobiPCG = 1;
     int SSORPCG = 0;
     int BIC = 0;
     int JacobiBIC = 0;
@@ -92,7 +92,7 @@ int main() {
     int binaryWrite = 0;
     int RCM = 0;
     int RCMsave = 0;
-    int estimate_condition_number = 1;
+    int estimate_condition_number = 0;
 
     size_t freeMemStart, freeMemEnd, totalMem;
     cudaMemGetInfo(&freeMemStart, &totalMem);
@@ -221,12 +221,34 @@ int main() {
         printf("CG Method completed in %f seconds\n", CG_time);
     }
     if (JacobiPCG) {
-        start = clock();
-        JACOBIPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
-        end = clock();
-        JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-        printf("JACOBI PCG Method completed in %f seconds\n", JACOBIPCG_time);
+        //int tests = 100;
+        //double* ctimes = (double*)malloc(sizeof(double) * tests);
+        //printf("MADE HERE");
+        //for (int i = 0; i < tests; i++) {
+            start = clock();
+            JACOBIPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+            end = clock();
+            JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+            printf("JACOBI PCG Method completed in %f seconds\n", JACOBIPCG_time);
+            //ctimes[i] = JACOBIPCG_time;
+
+        //}
+
+        //char filename[] = "cudatimes_pbic.txt";
+        //FILE* file = fopen(filename, "w");
+        //if (file == NULL) {
+        //    perror("Error opening file");
+        //    return;
+        //}
+        //// Write the values to the file
+        //for (size_t i = 0; i < tests; ++i) {
+        //    fprintf(file, "%.15f\n", ctimes[i]);
+        //}
+        //// Close the file
+        //fclose(file);
+        //printf("\nConvergence values saved to %s\n", filename);
     }
+
     if (SSORPCG) {
         start = clock();
         SSORPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, SSOR);
@@ -247,6 +269,7 @@ int main() {
         end = clock();
         JACOBIbicgstab_time = ((double)(end - start) / CLOCKS_PER_SEC);
         printf("Jacobi Preconditioned BiCGSTAB Method completed in %f seconds\n", JACOBIbicgstab_time);
+
     }
     if (SSORBIC) {
         start = clock();

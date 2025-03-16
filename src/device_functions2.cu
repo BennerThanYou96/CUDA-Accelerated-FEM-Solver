@@ -11,7 +11,7 @@ void checkCudaError(cudaError_t err, const char* msg) {
 
 void checkCusparseError(cusparseStatus_t err, const char* msg) {
     if (err != CUSPARSE_STATUS_SUCCESS) {
-        fprintf(stderr, "Error: %s: cuparse error code %d\n", msg, err);
+        fprintf(stderr, "Error: %s: cuSPARSE error code %d\n", msg, err);
         exit(EXIT_FAILURE);
     }
 }
