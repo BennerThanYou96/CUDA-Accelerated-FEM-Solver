@@ -178,7 +178,7 @@ __global__ void compute_p(real* __restrict__ p, const real* __restrict__ r, cons
     }
 }
 
-// compute p = r - beta * (p - omega*v) scaled vector addition
+// M * z = b -> z_n = M^-1_n *  b_n (for the simple nature of the Jacobi Preconditioner)
 __global__ void Jacobi_Solve(real* __restrict__ z, const real* __restrict__ jacobi_values, const real* __restrict__ r, const int vectorSize) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < vectorSize) {

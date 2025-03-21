@@ -9,12 +9,17 @@
 #include <preconditioners.h> // used for COO sorting before CSR conversion
 #include <cuSOLVER_functions.h>
 #include <cond_est.h>
-
+#include <JacobiPCG.h>
+//
 char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Test_Matrices_incl_constrains/86k_dof/stiffness_matrix_slitted_beam_86k_dof.txt";
 char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_BinaryFormat.coo";
+
+char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kVec.b";
+char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kMat.coo";
+
 //
-//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kVec.b";
-//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/86k/86kMat.coo";
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallb4.mtx";
+//char matrixFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/SmallTestMatrix4TomFormat/smallmat4.mtx";
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/250k/250kMat.coo";
@@ -24,9 +29,9 @@ char writeFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Binary Test/86k_Bin
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/1000k/1000kMat.coo";
-
-char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
-char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
+//
+//char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kVec.b";
+//char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/2000kMat.coo";
 //
 //char vectorFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kVec.b";
 //char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/3600k/3600kMat.coo";
@@ -35,7 +40,7 @@ char binaryFile[] = "C:/Users/benne/OneDrive/BA 2/Matrix Data/Benchmark/2000k/20
 #include <string.h> // required for strcmp
 int main(int argc, char* argv[]) {
     if (argc < 4) {
-        printf("Usage: %s <Matrix_file> <vector_file> [--CG] [--JacobiPCG] [--SSORPCG] [--BIC] [--JacobiBIC] [--SSORBIC]\n", argv[0]);
+        printf("Usage: %s <Matrix_file> <vector_file> [--CG] [--JacPCG] [--SSORPCG] [--BIC] [--JacobiBIC] [--SSORBIC]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
@@ -44,15 +49,15 @@ int main(int argc, char* argv[]) {
     char* vectorFile = argv[2];
 
     // Default method flags to off
-    int CG = 0, JacobiPCG = 0, SSORPCG = 0, BIC = 0, JacobiBIC = 0, SSORBIC = 0;
+    int CG = 0, JacPCG = 0, SSORPCG = 0, BIC = 0, JacobiBIC = 0, SSORBIC = 0;
 
     // Parse optional arguments
     for (int i = 3; i < argc; i++) {
         if (strcmp(argv[i], "--CG") == 0) {
             CG = 1;
         }
-        else if (strcmp(argv[i], "--JacobiPCG") == 0) {
-            JacobiPCG = 1;
+        else if (strcmp(argv[i], "--JacPCG") == 0) {
+            JacPCG = 1;
         }
         else if (strcmp(argv[i], "--SSORPCG") == 0) {
             SSORPCG = 1;
@@ -75,12 +80,12 @@ int main(int argc, char* argv[]) {
     // Print parsed arguments for debugging
     printf("Matrix file: %s\n", binaryFile);
     printf("Vector file: %s\n", vectorFile);
-    printf("Methods: CG=%d, JacobiPCG=%d, SSORPCG=%d, BIC=%d, JacobiBIC=%d, SSORBIC=%d\n",
-        CG, JacobiPCG, SSORPCG, BIC, JacobiBIC, SSORBIC);
+    printf("Methods: CG=%d, JacPCG=%d, SSORPCG=%d, BIC=%d, JacobiBIC=%d, SSORBIC=%d\n",
+        CG, JacPCG, SSORPCG, BIC, JacobiBIC, SSORBIC);
 #else
 int main() {
     int CG = 0;
-    int JacobiPCG = 1;
+    int JacPCG = 1;
     int SSORPCG = 0;
     int BIC = 0;
     int JacobiBIC = 0;
@@ -104,7 +109,6 @@ int main() {
 
     cudaStream_t stream;
     cudaStreamCreate(&stream);   // Create a custom stream
-
 
     create_handles(&cusparseHandle, &cublasHandle, &cusolverHandle);
 
@@ -210,8 +214,8 @@ int main() {
     }
 
     //_______________ CUDA _____________________
-    double CG_time = 0, JACOBIPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
-    int CGiter = 0, JACOBIPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
+    double CG_time = 0, JacPCG_time = 0, SSORPCG_time = 0, bicgstab_time = 0, JACOBIbicgstab_time = 0, SSORbicgstab_time = 0;
+    int CGiter = 0, JacPCGiter = 0, SSORPCGiter = 0, BICiter = 0, JACOBIBICiter = 0, SSORBICiter = 0;
 
     if (CG) {
         start = clock();
@@ -220,17 +224,17 @@ int main() {
         CG_time = ((double)(end - start) / CLOCKS_PER_SEC);
         printf("CG Method completed in %f seconds\n", CG_time);
     }
-    if (JacobiPCG) {
+    if (JacPCG) {
         //int tests = 100;
         //double* ctimes = (double*)malloc(sizeof(double) * tests);
         //printf("MADE HERE");
         //for (int i = 0; i < tests; i++) {
             start = clock();
-            JACOBIPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
+            JacPCGiter = PCG_Method(cusparseHandle, cublasHandle, &bulkdata, JACOBI);
             end = clock();
-            JACOBIPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
-            printf("JACOBI PCG Method completed in %f seconds\n", JACOBIPCG_time);
-            //ctimes[i] = JACOBIPCG_time;
+            JacPCG_time = ((double)(end - start) / CLOCKS_PER_SEC);
+            printf("JACOBI PCG Method completed in %f seconds\n", JacPCG_time);
+            //ctimes[i] = JacPCG_time;
 
         //}
 
@@ -281,11 +285,32 @@ int main() {
 
     printf("\n");
     if (CG) { printf("CG: %f seconds   %d iterations\n", CG_time, CGiter); }
-    if (JacobiPCG) { printf("Jacobi PCG: %f seconds   %d iterations\n", JACOBIPCG_time, JACOBIPCGiter); }
+    if (JacPCG) { printf("Jacobi PCG: %f seconds   %d iterations\n", JacPCG_time, JacPCGiter); }
     if (SSORPCG) { printf("SSOR PCG: %f seconds   %d iterations\n", SSORPCG_time, SSORPCGiter); }
     if (BIC) { printf("BiCGSTAB: %f seconds   %d iterations\n", bicgstab_time, BICiter); }
     if (JacobiBIC) { printf("Jacobi BiCGSTAB: %f seconds   %d iterations\n", JACOBIbicgstab_time, JACOBIBICiter); }
     if (SSORBIC) { printf("SSOR BiCGSTAB: %f seconds   %d iterations\n", SSORbicgstab_time, SSORBICiter); }
+
+    csr_matrix tomMat;
+    tomMat.n1 = bulkdata.matrix->dim;
+    tomMat.n2 = bulkdata.matrix->dim;
+    tomMat.nnz = bulkdata.matrix->nonzeros;
+    tomMat.col_index = (int*)malloc(bulkdata.matrix->nonzeros * sizeof(int));
+    tomMat.row_ptr = (int*)malloc((bulkdata.matrix->dim + 1) * sizeof(int));
+    tomMat.value = (double*)malloc(bulkdata.matrix->nonzeros * sizeof(double));
+
+    cudaMemcpy(tomMat.row_ptr, bulkdata.device_csrRowOffsets, (bulkdata.matrix->dim + 1) * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(tomMat.col_index, bulkdata.d_mat_col, (bulkdata.matrix->nonzeros) * sizeof(int), cudaMemcpyDeviceToHost);
+    cudaMemcpy(tomMat.value, bulkdata.d_mat_value, (bulkdata.matrix->nonzeros) * sizeof(double), cudaMemcpyDeviceToHost);
+    /*memcpy(tomMat.col_index, bulkdata.matrix->col, bulkdata.matrix->nonzeros * sizeof(int));
+    memcpy(tomMat.value, bulkdata.matrix->value, bulkdata.matrix->nonzeros * sizeof(double));*/
+
+
+    //double* resultVec = (double*)malloc(bulkdata.matrix->dim);
+    double* resultVec = (double*)calloc(bulkdata.matrix->dim, sizeof(double));
+
+    int jacIter;
+    jacIter = JacobiPCG_GPU(cusparseHandle, cublasHandle, &tomMat, bulkdata.vector->value, resultVec);
 
     //_______________ cuSOLVER _____________________
 

@@ -14,7 +14,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
 
     real computedNorm, convergenceTolerance = 1e-9, b_norm; // Variable to hold the computed norm of the residual vector
     real* residualVector; // save a vector to the GPU to calculate residuals quickly with cublas
-    real* matA_p_vector, * p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
+    real* matA_p_vector, *p_vector; // temporary vector for calculations of alpha_denominator and p-vector, both used to create descriptors
     real cs_alpha = 1.0, cs_beta = 0.0; // standard multiplication (y = A * x = alpha * A * x + beta * y), for cusparse functions
     real alpha, beta; // scalar values
     int vectorSize = bulkdata->matrix->dim; // save size of vector for CUDA, cusparse and cublas functions. Comes up often.
@@ -59,12 +59,13 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     checkCudaError(cudaMalloc(&z_vector, vectorSize * sizeof(real)), "Failed to allocate z_vector"); // intiialize z_vector
     checkCudaError(cudaMalloc(&a_vector, vectorSize * sizeof(real)), "Failed to allocate a_vector"); // intiialize a_vector
     checkCudaError(cudaMemset(bulkdata->d_xvec, 0, vectorSize * sizeof(real)), "Failed to reset xvec"); // reset xvec from any previous solutions
-    checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_PRECISION), "p_vector descriptor fail"); // used for cusparse functions which require dense matrix
-    checkCusparseError(cusparseCreateDnVec(&vecZ, vectorSize, z_vector, CUDA_PRECISION), "vecZ descriptor fail");
-    checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, residualVector, CUDA_PRECISION), "vecRes descriptor fail");
 
     // residualVector = r = b - A*x, assuming x0 = 0, therefore r0 = b
     checkCudaError(cudaMemcpy(residualVector, bulkdata->d_bvector, vectorSize * sizeof(real), cudaMemcpyDeviceToDevice), "Failed to copy to residualVector");
+
+    checkCusparseError(cusparseCreateDnVec(&vecTempA, vectorSize, a_vector, CUDA_PRECISION), "p_vector descriptor fail"); // used for cusparse functions which require dense matrix
+    checkCusparseError(cusparseCreateDnVec(&vecZ, vectorSize, z_vector, CUDA_PRECISION), "vecZ descriptor fail");
+    checkCusparseError(cusparseCreateDnVec(&vecRes, vectorSize, residualVector, CUDA_PRECISION), "vecRes descriptor fail");
 
     // Allocate memory for forwards-backwards solve
     size_t bufferSize_forward = 0, bufferSize_backward = 0;
@@ -91,7 +92,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
     checkCudaError(cudaMemset(matA_p_vector, 0, vectorSize * sizeof(real)), "Failed to initialize matA_p_vector"); // intermediate variable, initialize to 0 for first call
     checkCusparseError(cusparseCreateDnVec(&vecP, vectorSize, p_vector, CUDA_PRECISION), "p_vector descriptor fail");
     checkCusparseError(cusparseCreateDnVec(&vec_MatA_P_desc, vectorSize, matA_p_vector, CUDA_PRECISION), "matA_p_vector descriptor fail");
-
 
     cudaMemGetInfo(&freeMemStart, &totalMem);
     if (freeMemStart == 0) {
@@ -150,7 +150,7 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
         nvtxRangePush("Region of Interest"); // Start profiling
         #endif
         dotProduct(cublasHandle, vectorSize, residualVector, 1, z_vector, 1, &alpha_numerator); // alpha_numerator = r^T * r
-        // alpha_denominator  = p^T * A * p, calculated in two steps
+
         //step 1, A * p = matA_p_vector:
         checkCusparseError(cusparseSpMV(cusparseHandle, CUSPARSE_OPERATION_NON_TRANSPOSE, &cs_alpha, matA, vecP, &cs_beta, vec_MatA_P_desc, CUDA_PRECISION, CUSPARSE_SPMV_ALG_DEFAULT, dBuffer), "mat-vec multiplication failed");
         //step 2, p^T * matA_p_vector
@@ -171,7 +171,6 @@ int PCG_Method(cusparseHandle_t cusparseHandle, cublasHandle_t cublasHandle, FEA
             iteration_array[iteration] = (computedNorm / b_norm); // append to convergence array for graphing later
             time_array[iteration] = (real)(clock() - start) / CLOCKS_PER_SEC;
         #endif
-
         // Check convergence and break if threshold met, iterations exceeded, or divergence is detected
         if ((computedNorm / b_norm) < convergenceTolerance) { // ||r|| / ||b_vector|| < convergenceTolerance
             printf("\nConvergence achieved with norm: %.15f after %d iterations\n", computedNorm, iteration);

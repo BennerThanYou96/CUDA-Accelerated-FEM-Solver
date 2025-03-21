@@ -45,6 +45,15 @@ typedef double real;
 #define cublasAXPY cublasDaxpy
 #endif
 
+typedef struct { // used to convert code-internal definitions to Tom Theisen's struct for simplified JacobiPCG Code.
+    int32 n1;
+    int32 n2;
+    int32 nnz;
+    int32* col_index;
+    int32* row_ptr;
+    real64* value;
+}csr_matrix;
+
 typedef struct { // Sparse matrix struct
     int* row;
     int* col;

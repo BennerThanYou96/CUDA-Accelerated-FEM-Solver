@@ -42,6 +42,7 @@
     <ClInclude Include="include\cuSOLVER_functions.h" />
     <ClInclude Include="include\device_functions2.h" />
     <ClInclude Include="include\host_functions.h" />
+    <ClInclude Include="include\JacobiPCG.h" />
     <ClInclude Include="include\PCG_Method.h" />
     <ClInclude Include="include\Preconditioned_BiCGSTAB_Method.h" />
     <ClInclude Include="include\preconditioners.h" />
@@ -54,6 +55,7 @@
     <CudaCompile Include="src\cuSOLVER_functions.cu" />
     <CudaCompile Include="src\device_functions2.cu" />
     <CudaCompile Include="src\host_functions.cu" />
+    <CudaCompile Include="src\JacobiPCG.cu" />
     <CudaCompile Include="src\PCG_Method.cu" />
     <CudaCompile Include="src\Preconditioned_BiCGSTAB_Method.cu" />
     <CudaCompile Include="src\preconditioners.cu" />
